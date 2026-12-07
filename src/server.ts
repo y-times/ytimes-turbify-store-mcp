@@ -7,11 +7,13 @@ import { InputError } from './fields.ts';
 import type { Config } from './config.ts';
 
 export const SERVER_NAME = 'ytimes-turbify-store-mcp';
-export const SERVER_VERSION = '0.2.0';
+export const SERVER_VERSION = '0.2.1';
 
 const INSTRUCTIONS = `Reads and changes the product catalog and the orders of one Turbify (formerly Yahoo) store through the Turbify Catalog and Order APIs.
 Catalog rules:
 - Read before you write: get_items shows current values; list_item_fields shows which fields an item's table really has (stores add their own custom fields).
+- The catalog holds every store object, not only products: section and info pages are items too. A product is an item with a price or a sale price.
+- search_items and find_items can return such non-product pages, even when a condition names a price or another field they leave empty. Before acting on search results (above all a bulk change), read them with get_items and keep only the items whose values really match.
 - update_items, create_items and delete_items return a PREVIEW by default and send nothing. Show the user the preview, ask, and only then call again with apply: true. Approval of one change does not cover the next.
 - Options (OptionList) and option codes replace the whole list: read the current list, edit it, send the full list.
 - Write prices exactly as the user gives them; never round or convert currency.
@@ -93,7 +95,8 @@ export function createServer(cfg: Config): McpServer {
 
   server.registerTool('search_items', {
     title: 'Search items by keyword',
-    description: 'Keyword search ("contains") in item ID, name and code only. Returns item IDs (up to 1000 per call) and the total count.',
+    description: 'Keyword search ("contains") in item ID, name and code only. Returns item IDs (up to 1000 per call) and the total count. '
+      + 'The catalog also holds section and info pages (items without a price or sale price), so results are not only products.',
     inputSchema: {
       keyword: z.string().min(1),
       table_id: z.string().optional().describe('Only items of this table'),
@@ -107,7 +110,8 @@ export function createServer(cfg: Config): McpServer {
     title: 'Find items by conditions',
     description: 'Advanced search with 1 to 5 conditions, like Catalog Manager\'s advanced search. Returns item IDs (up to 1000 per call) and the total count. '
       + 'Attributes use Catalog Manager names (name, code, price, sale-price, availability, orderable, taxable, caption, or a custom field name). '
-      + 'Operators: eq (exact), cn (contains), lt, gt. Yes/no fields: eq with 0 or 1. Choice fields (availability, gender, condition...): eq only.',
+      + 'Operators: eq (exact), cn (contains), lt, gt. Yes/no fields: eq with 0 or 1. Choice fields (availability, gender, condition...): eq only. '
+      + 'Results can include section and info pages (items without a price or sale price) whose fields are empty: check the values with get_items before acting on the IDs.',
     inputSchema: {
       criteria: z.array(z.object({
         attribute: z.string(),

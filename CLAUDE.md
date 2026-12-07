@@ -14,7 +14,7 @@ local paths) are in `CLAUDE.local.md`, which is git-ignored: read it if it exist
   src/server.ts SERVER_VERSION, VERSION must match (pack script checks manifest vs package).
 - Public repo github.com/y-times/ytimes-turbify-store-mcp (MIT, outside contributions by pull request). CI:
   `.github/workflows/ci.yml` (mock tests only; never add a token or live test to CI). CONTRIBUTING.md holds the contributor rules.
-- npm: package `ytimes-turbify-store-mcp`, account `ytimes`, 0.2.0 published 2026-12-07. Release: bump the four versions,
+- npm: package `ytimes-turbify-store-mcp`, account `ytimes`, first published 2026-12-07 (0.2.0). Release: bump the four versions,
   commit, push, `npm publish --access public` (prepublishOnly runs typecheck, tests, build), then `git tag vX.Y.Z && git push
   origin vX.Y.Z`: `.github/workflows/release.yml` checks tag = version, tests, builds the .mcpb and creates the GitHub Release
   with it attached (notes = that version's CHANGELOG section). The account's 2FA is a passkey (npm
@@ -46,6 +46,11 @@ local paths) are in `CLAUDE.local.md`, which is git-ignored: read it if it exist
   cleared; ship_state "clear" clears the state but NOT the tracking number. Custom-status writes NOT sent live (permanent).
 - SimpleSearch with TableId filters by table (an existing item is found with its table, nothing with a made-up table;
   live 2026-12-07). The API never reports an item's table, so this is the way to find it.
+- The catalog holds every store object, not only products: section and info pages are items too; a product is just an
+  object with a price or a sale price (maintainer, 2026-12-07). Seen live the same day on a second store: an advanced search with
+  knife-type eq Gyuto + price gt 99.99 + price lt 200.01 + orderable eq 1 returned 243 IDs, 57 of them section pages with
+  empty price and empty knife-type (Orderable reads "Yes" on them). Which condition lets empty values through is not
+  worked out; read the items back and filter on the values.
 - Token process: order guide sections 3-4 (Partner ID, Add New Partner, token e-mailed, renewal makes a NEW token).
 - Live replies are pretty-printed (whitespace text between elements) and pad some values (`<Price>10.00 </Price>`):
   non-text fields are trimmed, text fields kept as is.
