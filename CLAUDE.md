@@ -58,6 +58,10 @@ local paths) are in `CLAUDE.local.md`, which is git-ignored: read it if it exist
   non-text fields are trimmed, text fields kept as is.
 - Replies decode with fast-xml-parser `htmlEntities: true` (one pass; test "reply parsing decodes entities exactly once").
 - 10603 is not in the guide; opening Catalog Manager once fixed it (seen 2026-11-30).
+- npx and new versions (npm 10.9.3, seen 2026-12-07, with 0.2.0 already in the npx cache): both `npx -y <package>@latest`
+  and the bare `npx -y <package>` ran the new 0.2.2 (each made a new cache folder; the old 0.2.0 folder stayed). So the
+  bare form did NOT stick to the cached copy here; whether older npm versions do is unverified. The README install lines
+  use `@latest` to state the intent.
 - Claude Code / Desktop install syntax checked against code.claude.com/docs/en/mcp and modelcontextprotocol.io on 2026-12-07.
 
 ## Rules

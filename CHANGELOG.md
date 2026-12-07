@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- README install lines and the release notes use `npx -y ytimes-turbify-store-mcp@latest`, which asks for the newest
+  published version at each start. Docs only.
+
 ## 0.2.2 - 2026-12-07
 - Corrected 0.2.1: info-type pages are not in the catalog (their type has no catalog table), so the wording about
   "info pages" is gone. The instructions and README now say what the API can reach: only the tables in the catalog and
