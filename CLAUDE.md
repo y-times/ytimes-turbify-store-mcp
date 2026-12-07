@@ -1,0 +1,48 @@
+# ytimes-turbify-store-mcp
+
+MCP server (Node.js/TypeScript, stdio) for the Turbify Catalog API and Order API (no Payment API: it moves money), for a
+general audience (merchants, agencies), not tied to one store. Maintainer: Y-Times. Private maintainer notes (live test store,
+local paths) are in `CLAUDE.local.md`, which is git-ignored: read it if it exists.
+
+## Layout
+- `src/fields.ts` standard fields in XSD order + formats; `src/xml.ts` value encoding + reply parsing; `src/api.ts` transport,
+  error hints, reply readers; `src/items.ts` Item XML builder; `src/catalog.ts` catalog operations;
+  `src/orders.ts` order + custom-status operations; `src/backup.ts` backup files; `src/server.ts` MCP tools;
+  `src/index.ts` entry; `src/config.ts` env + backup folder.
+- `test/server.test.ts` (catalog), `test/orders.test.ts` (orders): MCP client <-> server in memory <-> local HTTP mock of the API. `npm test`. Never the live API.
+- `manifest.json` (MCPB 0.3) + `scripts/pack-mcpb.mjs` -> `build/*.mcpb`. Versions: package.json, manifest.json,
+  src/server.ts SERVER_VERSION, VERSION must match (pack script checks manifest vs package).
+- Public repo github.com/y-times/ytimes-turbify-store-mcp (MIT, outside contributions by pull request). CI:
+  `.github/workflows/ci.yml` (mock tests only; never add a token or live test to CI). CONTRIBUTING.md holds the contributor rules.
+- Source imports use `.ts` extensions (Node 22 type stripping runs tests directly; esbuild bundles `dist/index.js`).
+  Only erasable TypeScript syntax (no enums/namespaces).
+
+## Contract facts (with dates)
+- Source: Turbify's Catalog API guide + XSD (Jan 2013), Order/Payment API guide (Oct 2013) + order XSD (Sep 2013), read
+  2026-12-07 (not in this repo).
+- Live hosts `https://catalog.store.turbifyapis.io/V1/Catalog`, `/V1/CatalogQuery`, `https://order.store.turbifyapis.io/V1/order`,
+  `/V1/customorderstatus` (live use 2026-12-07; the guides' yahooapis.com hosts are wrong). One token served catalog and orders.
+- Confirmed live on a test store, 2026-12-07: get (all), simple search, advanced search (id eq; price lt + orderable eq 1 with
+  paging: Records/TotalRecordsCount), update of a standard field (Abstract) and a custom field with entities/emoji/HTML (40000,
+  read back as entity text), clearing catalog fields with empty values (40000).
+- Confirmed live 2026-12-07 with temporary items: create needs `TableId` (without it 10403 "The input for tag Item is...";
+  `default-table` works), delete 50000, OptionList + Code/ItemCodeList (options come back alphabetically), SalePrice `10%`
+  stored as the computed amount (0.90 of 1.00).
+- Orders confirmed live 2026-12-07: get order (all), CountedRange, custom status get (unused ID gives 30004). Countries come
+  back like `US United States`. update_order on a test order: a custom status replaces the status (6 Partially -> 7 Fully
+  Shipped follows from line shipments), item shipment, ShipTo Address2, MerchantNotes with UTF-8 "Café" (stored and read back
+  intact). Reply ProcessingStatus "All OK". The order XSD value patterns are enforced: Company "API Test Café" -> 10402
+  "Company needs to be specified in correct format", whole update dropped. Values can't be empty, so order fields can't be
+  cleared; ship_state "clear" clears the state but NOT the tracking number. Custom-status writes NOT sent live (permanent).
+- Token process: order guide sections 3-4 (Partner ID, Add New Partner, token e-mailed, renewal makes a NEW token).
+- Live replies are pretty-printed (whitespace text between elements) and pad some values (`<Price>10.00 </Price>`):
+  non-text fields are trimmed, text fields kept as is.
+- Replies decode with fast-xml-parser `htmlEntities: true` (one pass; test "reply parsing decodes entities exactly once").
+- 10603 is not in the guide; opening Catalog Manager once fixed it (seen 2026-11-30).
+- Claude Code / Desktop install syntax checked against code.claude.com/docs/en/mcp and modelcontextprotocol.io on 2026-12-07.
+
+## Rules
+- Writes stay preview-by-default; never weaken the field check or the backup-before-write.
+- Never log the token; diagnostics go to stderr (stdout is the protocol).
+- Live tests only on a store you are allowed to change, on test items and test orders (see CLAUDE.local.md for the maintainer's).
+- Order data is customer PII: redact it in any output kept outside the conversation.
