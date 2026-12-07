@@ -75,7 +75,8 @@ are left.
 
 ### Claude Desktop (recommended for most people)
 
-1. Download `ytimes-turbify-store-mcp-<version>.mcpb`.
+1. Download `ytimes-turbify-store-mcp-<version>.mcpb` from the
+   [latest release](https://github.com/y-times/ytimes-turbify-store-mcp/releases/latest).
 2. In Claude Desktop open **Settings > Extensions**, choose **Install Extension...** under the developer section (or open the
    file with Claude Desktop) and pick the downloaded file.
 3. Enter your **Store ID** and **API token** when asked. The token is kept in your system's secure storage
