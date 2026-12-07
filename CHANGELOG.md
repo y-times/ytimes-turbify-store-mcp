@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 - 2026-12-07
+- Server instructions, the search_items and find_items descriptions and the search result note now say that the catalog
+  holds every store object (section and info pages too; a product is an item with a price or a sale price) and that
+  search results can include such pages, so the values must be checked with get_items before acting on the IDs.
+  Seen live: an advanced search on a custom field plus a price range returned 57 section pages with empty values among
+  243 IDs.
+
 ## 0.2.0 - 2026-12-07
 - Published on npm as `ytimes-turbify-store-mcp` (account ytimes).
 - Claude Desktop extension (.mcpb) attached to the GitHub Release, built by `.github/workflows/release.yml` on a version tag.
