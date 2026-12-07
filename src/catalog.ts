@@ -131,7 +131,7 @@ export class Catalog {
     return clean({
       ok: true, ids: s.ids, total: noMatch ? 0 : s.total, start: s.start, end: s.end,
       more: s.total !== undefined && s.end !== undefined && s.end < s.total ? `More results: ask again with start ${s.end + 1}.` : undefined,
-      note: 'Search returns item IDs only, and they can include section or info pages (no price or sale price); use get_items for details and to check the values.',
+      note: 'Search returns item IDs only, and they can include section pages (no price or sale price); use get_items for details and to check the values.',
       notice: tokenNotice(r.contractExpiresInSecs),
     });
   }
