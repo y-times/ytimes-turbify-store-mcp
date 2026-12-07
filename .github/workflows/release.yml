@@ -33,7 +33,7 @@ jobs:
           v=${GITHUB_REF_NAME#v}
           {
             echo "**Claude Desktop:** download \`ytimes-turbify-store-mcp-$v.mcpb\` below and open it with Claude Desktop (or Settings > Extensions > Install Extension)."
-            echo "**Claude Code and other MCP clients:** \`npx -y ytimes-turbify-store-mcp\`. Setup and the API token: see the [README](https://github.com/${GITHUB_REPOSITORY}#readme)."
+            echo "**Claude Code and other MCP clients:** \`npx -y ytimes-turbify-store-mcp@latest\`. Setup and the API token: see the [README](https://github.com/${GITHUB_REPOSITORY}#readme)."
             echo
             echo "### Changes"
             awk -v v="$v" '$0 ~ "^## "v" " {on=1; next} /^## / && on {exit} on' CHANGELOG.md

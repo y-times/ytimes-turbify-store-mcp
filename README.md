@@ -94,8 +94,10 @@ Claude Desktop includes Node.js, so nothing else needs to be installed.
 ### Claude Code
 
 ```sh
-claude mcp add --scope user --env TURBIFY_STORE_ID=yourstore --env TURBIFY_API_TOKEN=your-token --transport stdio turbify-store -- npx -y ytimes-turbify-store-mcp
+claude mcp add --scope user --env TURBIFY_STORE_ID=yourstore --env TURBIFY_API_TOKEN=your-token --transport stdio turbify-store -- npx -y ytimes-turbify-store-mcp@latest
 ```
+
+`@latest` asks for the newest published version at each start.
 
 `--scope user` makes it available in all your projects (stored in `~/.claude.json`). For a team project you can share it in
 the project's `.mcp.json` **without** the token, which each person sets in their own environment:
@@ -105,7 +107,7 @@ the project's `.mcp.json` **without** the token, which each person sets in their
   "mcpServers": {
     "turbify-store": {
       "command": "npx",
-      "args": ["-y", "ytimes-turbify-store-mcp"],
+      "args": ["-y", "ytimes-turbify-store-mcp@latest"],
       "env": { "TURBIFY_STORE_ID": "yourstore", "TURBIFY_API_TOKEN": "${TURBIFY_API_TOKEN}" }
     }
   }
@@ -123,7 +125,7 @@ is then stored as plain text in that file.
   "mcpServers": {
     "turbify-store": {
       "command": "npx",
-      "args": ["-y", "ytimes-turbify-store-mcp"],
+      "args": ["-y", "ytimes-turbify-store-mcp@latest"],
       "env": { "TURBIFY_STORE_ID": "yourstore", "TURBIFY_API_TOKEN": "your-token" }
     }
   }
