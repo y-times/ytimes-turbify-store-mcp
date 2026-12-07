@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "ytimes-turbify-store-mcp",
   "display_name": "Turbify Store (unofficial)",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Read and change the catalog items and orders of a Turbify (formerly Yahoo) store.",
   "long_description": "Connects Claude to the Turbify Catalog API and Order API of one store. Read items with all their standard and custom fields, search by keyword or by conditions, and change, create or delete items. Read orders, update their status, shipment and tracking, addresses and notes, and manage your own order statuses. Every change is shown as a preview first and sent only after you confirm; changed and deleted items and changed orders are backed up on your computer first. Catalog changes go live when you publish. You need your store ID and an API token (Store Manager > Real-Time Links > API Settings). Not made or endorsed by Turbify.",
   "author": {

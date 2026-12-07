@@ -48,6 +48,7 @@ function mock(r: Req): string {
   }
   if (r.body.includes('<Verb>update</Verb>')) return wrap('<ProcessingStatus> All OK </ProcessingStatus>');
   if (r.body.includes('<IntervalRange>') || r.body.includes('<CountedRange>')) {
+    if (r.body.includes('<Start>1</Start>')) return err('20021', 'Invalid Start Range specified.');   // live: start is not an existing order
     return wrap('<ResponseResourceList><OrderListQuery><Order><OrderID> 485 </OrderID><BuyerEmail> a@b.c </BuyerEmail></Order><Order><OrderID> 486 </OrderID></Order></OrderListQuery></ResponseResourceList>');
   }
   const id = /<OrderID>(\d+)<\/OrderID>/.exec(r.body)?.[1];
@@ -131,6 +132,9 @@ test('list_orders: interval and counted ranges, limits', async () => {
   assert.match((await call('list_orders', { start: 1 })).data.input_error, /either end/);
   assert.match((await call('list_orders', { start: 1, end: 2, count: 2 })).data.input_error, /either end/);
   assert.equal(requests.length, 2);
+  const bad = await call('list_orders', { start: 1, count: 5 });
+  assert.equal(bad.data.errors[0].code, '20021');
+  assert.match(bad.data.errors[0].hint, /start the range at an existing order number/);
 });
 
 test('update_order preview: reads the order, sends nothing, shows current and change, warns about e-mail', async () => {

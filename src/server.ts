@@ -7,7 +7,7 @@ import { InputError } from './fields.ts';
 import type { Config } from './config.ts';
 
 export const SERVER_NAME = 'ytimes-turbify-store-mcp';
-export const SERVER_VERSION = '0.2.2';
+export const SERVER_VERSION = '0.2.3';
 
 const INSTRUCTIONS = `Reads and changes the product catalog and the orders of one Turbify (formerly Yahoo) store through the Turbify Catalog and Order APIs.
 Catalog rules:

@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
-- README install lines and the release notes use `npx -y ytimes-turbify-store-mcp@latest`, which asks for the newest
-  published version at each start. Docs only.
+## 0.2.3 - 2026-12-07
+- Hint for order error 20021 ("Invalid Start Range specified"): the start is outside the store's order numbers, so
+  start at an existing order. The guide gives only the message; seen live on two stores.
+- README install lines, the release notes and the start-up help text use `npx -y ytimes-turbify-store-mcp@latest`, which
+  asks for the newest published version at each start.
 
 ## 0.2.2 - 2026-12-07
 - Corrected 0.2.1: info-type pages are not in the catalog (their type has no catalog table), so the wording about
