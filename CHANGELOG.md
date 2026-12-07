@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.2.0 - 2026-12-07
+- Published on npm as `ytimes-turbify-store-mcp` (account ytimes).
+- Claude Desktop extension (.mcpb) attached to the GitHub Release, built by `.github/workflows/release.yml` on a version tag.
 - Order API: tools get_order, list_orders, list_custom_statuses (read) and update_order, create_custom_status,
   update_custom_status (write, preview unless `apply: true`). update_order checks line numbers against the order, shows
   current and new values, e-mails the customer only with `email_customer: true`, backs the order up before applying.

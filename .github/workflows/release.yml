@@ -1,0 +1,45 @@
+# Push a tag like v0.2.0 to publish a GitHub Release with the Claude Desktop extension (.mcpb) attached.
+# The tag must match the version in package.json and manifest.json. Release notes: that version's CHANGELOG.md section.
+# Uses only the built-in GITHUB_TOKEN; npm publishing stays manual (the maintainer's passkey).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tag matches the package version
+        run: |
+          v=$(node -p "require('./package.json').version")
+          test "v$v" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match package.json version $v"; exit 1; }
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build and validate the .mcpb
+        run: npm run mcpb
+      - name: Release notes from CHANGELOG.md
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          {
+            echo "**Claude Desktop:** download \`ytimes-turbify-store-mcp-$v.mcpb\` below and open it with Claude Desktop (or Settings > Extensions > Install Extension)."
+            echo "**Claude Code and other MCP clients:** \`npx -y ytimes-turbify-store-mcp\`. Setup and the API token: see the [README](https://github.com/${GITHUB_REPOSITORY}#readme)."
+            echo
+            echo "### Changes"
+            awk -v v="$v" '$0 ~ "^## "v" " {on=1; next} /^## / && on {exit} on' CHANGELOG.md
+          } > release-notes.md
+          cat release-notes.md
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "build/ytimes-turbify-store-mcp-${GITHUB_REF_NAME#v}.mcpb" --title "$GITHUB_REF_NAME" --notes-file release-notes.md

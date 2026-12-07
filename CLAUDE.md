@@ -14,6 +14,14 @@ local paths) are in `CLAUDE.local.md`, which is git-ignored: read it if it exist
   src/server.ts SERVER_VERSION, VERSION must match (pack script checks manifest vs package).
 - Public repo github.com/y-times/ytimes-turbify-store-mcp (MIT, outside contributions by pull request). CI:
   `.github/workflows/ci.yml` (mock tests only; never add a token or live test to CI). CONTRIBUTING.md holds the contributor rules.
+- npm: package `ytimes-turbify-store-mcp`, account `ytimes`, 0.2.0 published 2026-12-07. Release: bump the four versions,
+  commit, push, `npm publish --access public` (prepublishOnly runs typecheck, tests, build), then `git tag vX.Y.Z && git push
+  origin vX.Y.Z`: `.github/workflows/release.yml` checks tag = version, tests, builds the .mcpb and creates the GitHub Release
+  with it attached (notes = that version's CHANGELOG section). The account's 2FA is a passkey (npm
+  allows no new authenticator-app setups since late 2025), so the maintainer runs publish and approves the printed
+  `npmjs.com/auth/cli/...` link, e.g. on the phone. npm then answers "being processed" (HTTP 202) and shows a placeholder
+  version `0.0.0-stage` for a few minutes before the real version appears (seen 2026-12-07). Trusted publishing from GitHub
+  Actions is the npm-recommended next step (not set up).
 - Source imports use `.ts` extensions (Node 22 type stripping runs tests directly; esbuild bundles `dist/index.js`).
   Only erasable TypeScript syntax (no enums/namespaces).
 
