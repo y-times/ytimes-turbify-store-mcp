@@ -1,0 +1,26 @@
+# Changelog
+
+## 0.2.0 - 2026-12-07
+- Order API: tools get_order, list_orders, list_custom_statuses (read) and update_order, create_custom_status,
+  update_custom_status (write, preview unless `apply: true`). update_order checks line numbers against the order, shows
+  current and new values, e-mails the customer only with `email_customer: true`, backs the order up before applying.
+  Payment API left out on purpose (it moves money).
+- create_items puts items in `default-table` unless `table_id` is given: the live API refuses a create without TableId
+  (10403 "tag Item"), found 2026-12-07.
+- Fixed: an error message like "The input for tag Item is..." was read as a result for an item called "is".
+- Order values are checked against the order XSD formats before sending (ASCII only; notes, company, e-mail, tracking,
+  ship state without apostrophes, & or brackets; phone digits and -; no empty values). The live API refused a Company
+  with "é" (10402) and dropped the whole update. Merchant notes take any text (UTF-8 stored fine).
+- update_order confirmed live on a test order (status, item shipment, address, note), then reverted.
+- Public repository https://github.com/y-times/ytimes-turbify-store-mcp: CONTRIBUTING.md, SECURITY.md (private
+  vulnerability reporting), GitHub Actions CI (type check, tests, build on Windows, macOS, Linux; .mcpb pack on Linux),
+  repository links in package.json and manifest.json.
+- npm package name is now `ytimes-turbify-store-mcp` (also the backup folder name and the .mcpb file name).
+- README: how to get a token (Partner ID, API Settings, renewal makes a new token), order notes. Settings
+  TURBIFY_ORDER_URL and TURBIFY_CUSTOM_STATUS_URL for tests.
+
+## 0.1.0 - 2026-12-07
+- First version: MCP server (stdio) for the Turbify Catalog API with tools get_items, list_item_fields, search_items,
+  find_items, update_items, create_items, delete_items. Writes are previews unless `apply: true`; field names checked
+  against the item's live fields; backups before applied updates/deletes; read-only switch; token-expiry notice.
+- Distributed as npm package (`npx -y turbify-store-mcp`) and Claude Desktop extension (`npm run mcpb`).

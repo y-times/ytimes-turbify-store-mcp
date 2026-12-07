@@ -1,0 +1,207 @@
+# Turbify Store MCP server (unofficial)
+
+Lets Claude (and other AI apps that support the Model Context Protocol) read and change the product catalog and the orders
+of a **Turbify store** (formerly Yahoo Store / Yahoo Merchant Solutions) through the Turbify Catalog API and Order API.
+
+Ask things like:
+
+- "Show me the price, sale price and availability of item `red-shirt`."
+- "Find all orderable items under $5."
+- "Set every item in the `summer-sale` list to 20% off." (you see a preview first)
+- "Rewrite the caption of `blue-mug`, keep the HTML structure."
+- "What is the status of order 10234, and where is it shipping?"
+- "Mark order 10234 as shipped with UPS tracking 1Z999..." (you see a preview first)
+
+Not made or endorsed by Turbify. Works on macOS, Windows and Linux.
+
+## What it can do
+
+| Tool | What it does |
+|---|---|
+| `get_items` | Read items by ID: standard fields, your custom fields, options, item code |
+| `list_item_fields` | The fields an item's table really has, with the format each accepts |
+| `search_items` | Keyword search in item ID, name and code (up to 1000 IDs per call) |
+| `find_items` | Search by up to 5 conditions, like Catalog Manager's advanced search |
+| `update_items` | Change fields of existing items |
+| `create_items` | Create new items |
+| `delete_items` | Delete items |
+| `get_order` | Read one order: status, shipping, addresses, buyer e-mail, lines, totals, custom fields |
+| `list_orders` | Read a range of orders by number (up to 100 per call) |
+| `list_custom_statuses` | List your store's own order statuses (IDs 16 and up) |
+| `update_order` | Change an order's status, shipment and tracking, addresses, buyer e-mail; add merchant notes |
+| `create_custom_status` | Add an order status of your own |
+| `update_custom_status` | Rename or change one of your own order statuses |
+
+That is every operation the Catalog API offers (create, update, delete, keyword search, advanced search, item details) and
+every non-bulk Order API operation except payments (get and update orders, custom order statuses). The Payment API is left
+out on purpose: it moves money.
+
+**Safety built in**
+
+- Changes are **previews first**: Claude shows you the current and new values and sends nothing until you confirm.
+- Field names are checked against the item's real fields before anything is sent, and values against the API's formats.
+- Before an update or delete, the items' current values are saved to a backup file on your computer (see [Backups](#backups)).
+- A **read-only** switch hides the six tools that change the catalog or orders.
+- An order update never e-mails the customer unless you ask for it; the preview says so when it will.
+- Changes land in Catalog Manager. Shoppers see them only after you **publish** in Store Manager, as with any catalog edit.
+
+## What you need
+
+1. A Turbify store with Catalog Manager and API access, and its **store ID** (for example `yhst-12345678901234`, or your store's short name).
+2. An **API token** (Turbify calls it a contract token). See [Getting a token](#getting-a-token).
+3. Claude Desktop, Claude Code, or another MCP client. For anything other than the Claude Desktop extension:
+   [Node.js](https://nodejs.org) 18 or newer.
+
+Keep the token private: anyone who has it can change your catalog and read your orders.
+
+### Getting a token
+
+Turbify's *Order and Payment APIs: Getting Started Guide* (October 2013, the latest edition) describes this process:
+
+1. **Get a Partner ID.** Everyone who uses the APIs needs one, store owners included. You apply to Turbify; the guide's
+   application page (`apipartners.store.yahoo.com`) dates from the Yahoo days, so ask Turbify support where to apply today.
+   A developer who works for you may already have a Partner ID you can use.
+2. In **Store Manager**, open **Real-Time Links > API Settings**, choose **Add New Partner**, enter the Partner ID and accept
+   the terms of service.
+3. Turbify **e-mails the token** to the address registered for that Partner ID.
+
+One token served both the catalog and the orders on the store we tested with.
+
+The token is valid for one year. Renew it in the same API Settings page: select it, choose *Renew Selected* (you can pick an
+expiry date up to five years ahead) and *Renew*. Renewing creates a **new token**, e-mailed to the partner: put it into the
+server's settings before the old one expires. You can also revoke a token there. The server tells you when 30 days or fewer
+are left.
+## Install
+
+### Claude Desktop (recommended for most people)
+
+1. Download `ytimes-turbify-store-mcp-<version>.mcpb`.
+2. In Claude Desktop open **Settings > Extensions**, choose **Install Extension...** under the developer section (or open the
+   file with Claude Desktop) and pick the downloaded file.
+3. Enter your **Store ID** and **API token** when asked. The token is kept in your system's secure storage
+   (Keychain on macOS, Credential Manager on Windows).
+
+Claude Desktop includes Node.js, so nothing else needs to be installed.
+
+### Claude Code
+
+```sh
+claude mcp add --scope user --env TURBIFY_STORE_ID=yourstore --env TURBIFY_API_TOKEN=your-token --transport stdio turbify-store -- npx -y ytimes-turbify-store-mcp
+```
+
+`--scope user` makes it available in all your projects (stored in `~/.claude.json`). For a team project you can share it in
+the project's `.mcp.json` **without** the token, which each person sets in their own environment:
+
+```json
+{
+  "mcpServers": {
+    "turbify-store": {
+      "command": "npx",
+      "args": ["-y", "ytimes-turbify-store-mcp"],
+      "env": { "TURBIFY_STORE_ID": "yourstore", "TURBIFY_API_TOKEN": "${TURBIFY_API_TOKEN}" }
+    }
+  }
+}
+```
+
+### Other MCP clients, or Claude Desktop without the extension
+
+Add this to the client's MCP configuration. For Claude Desktop that is `claude_desktop_config.json`
+(macOS `~/Library/Application Support/Claude/`, Windows `%APPDATA%\Claude\`, Linux `~/.config/Claude/`). Note that the token
+is then stored as plain text in that file.
+
+```json
+{
+  "mcpServers": {
+    "turbify-store": {
+      "command": "npx",
+      "args": ["-y", "ytimes-turbify-store-mcp"],
+      "env": { "TURBIFY_STORE_ID": "yourstore", "TURBIFY_API_TOKEN": "your-token" }
+    }
+  }
+}
+```
+
+### Several stores
+
+Add the server once per store with a different name (`turbify-store-a`, `turbify-store-b`) and that store's ID and token.
+
+## Settings
+
+| Environment variable | Claude Desktop setting | Meaning |
+|---|---|---|
+| `TURBIFY_STORE_ID` | Store ID | Required. |
+| `TURBIFY_API_TOKEN` | API token | Required. Never logged or shown; previews show `***`. |
+| `TURBIFY_READ_ONLY` | Read only | `true` hides the six tools that change something (`update_items`, `create_items`, `delete_items`, `update_order`, `create_custom_status`, `update_custom_status`). |
+| `TURBIFY_BACKUP_DIR` | | Folder for backups (default below). |
+
+## Backups
+
+Before an applied item update or delete, or an order update, the current values are written to a JSON
+file (order backups hold customer data; the files are readable by your user account only):
+
+- Windows: `%LOCALAPPDATA%\ytimes-turbify-store-mcp\backups`
+- macOS: `~/Library/Application Support/ytimes-turbify-store-mcp/backups`
+- Linux: `~/.local/state/ytimes-turbify-store-mcp/backups`
+
+The result of each change names the file. To undo, ask Claude to restore the values from that file (an update; a deleted
+item is re-created). Merchant notes are added to an order, not replaced, so they cannot be taken back.
+
+## Good to know
+
+- **Publishing**: the API changes Catalog Manager only. Publish in Store Manager to put changes on the live site.
+- **Options** (sizes, colors) and option-specific item codes are replaced as a whole list: Claude reads the current list, edits it
+  and sends it back complete.
+- **Special characters (catalog)**: the Catalog API requires non-ASCII characters (é, ©, emoji) to be sent as HTML entities; the server does that
+  automatically. Catalog Manager then shows them as codes like `&#233;`, while your store pages show the characters.
+- **HTML** is fine in any text field (captions, custom fields).
+- **Busy errors**: while the Store Editor is publishing or Catalog Manager is busy, the API refuses calls (errors 10600-10602).
+  Error 10603 ("unable to connect to the Catalog Manager") has cleared before after opening Catalog Manager once in the Store
+  Control Panel. Claude reports these with what to do; try again a little later.
+- **Search** returns item IDs only (up to 1000 per call); Claude then reads the items it needs.
+- **New items** go into Catalog Manager's standard table, `default-table`, unless you name another table. The API refuses a
+  new item without a table.
+- **Sale price** accepts an amount or a percentage like `10%`; Turbify stores the computed amount.
+- **Orders contain your customers' personal data.** Claude sees what it reads; read only what you need (for lists the server
+  reads status, shipping and totals unless you ask for more).
+- **Order lookups** go by order number (`10234` or `yourstore-10234`) or a range of numbers; the API has no search by
+  customer, date or "latest orders".
+- **Order statuses**: Turbify's own (0-5, plus 6-8 that follow from the shipment) and your custom ones (16 and up). Every
+  status change needs a note. Custom statuses cannot be deleted through the API.
+- **Order text formats**: the Order API takes only plain ASCII in order fields: no accents (write `Zurich`, not `Zürich`); status notes,
+  company, e-mail, tracking and shipping state also no apostrophes, underscores, `&` or brackets; phone numbers digits and `-`
+  only. The server checks this before sending, because Turbify refuses the whole update otherwise. Merchant notes take any text.
+- **No clearing**: an order field cannot be emptied through the API, and a tracking number cannot be removed (`clear` removes
+  only the shipment state).
+- **Shipment**: shipper is one of UPS, USPS, FedEx, Airborne or DHL, or leave it out. Tracking can be set for the whole order
+  or per order line (not both); a one-line order takes the whole-order form only.
+
+## Troubleshooting
+
+- *"The store ID or API token is not set"*: enter both in the extension settings, or set the environment variables.
+- *10009 Authorization required / 10010 Access denied*: wrong store ID or token, an expired token, or API access was not
+  granted for this store.
+- Claude Desktop logs: Settings > Developer, or the `mcp*.log` files in Claude's log folder.
+- Still stuck, or found a bug: [open an issue](https://github.com/y-times/ytimes-turbify-store-mcp/issues) (never paste your token or
+  customer data). Security problems: see [SECURITY.md](SECURITY.md).
+
+## For developers
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Tests need Node.js 22 or newer.
+
+```sh
+npm install
+npm test            # end-to-end tests against a local mock of the API (never the live store)
+npm run typecheck
+npm run build       # dist/index.js: one bundled file, no runtime dependencies
+npm run mcpb        # build/ytimes-turbify-store-mcp-<version>.mcpb for Claude Desktop
+```
+
+`TURBIFY_CATALOG_URL`, `TURBIFY_CATALOG_QUERY_URL`, `TURBIFY_ORDER_URL` and `TURBIFY_CUSTOM_STATUS_URL` override the API
+endpoints (tests). The live endpoints are `https://catalog.store.turbifyapis.io/V1/Catalog`, `.../V1/CatalogQuery`,
+`https://order.store.turbifyapis.io/V1/order` and `.../V1/customorderstatus`; the 2013 API guide's `yahooapis.com` hosts are
+outdated.
+
+## License
+
+MIT. Turbify is a trademark of its owner; this project is independent.

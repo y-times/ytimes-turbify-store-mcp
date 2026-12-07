@@ -1,0 +1,35 @@
+# Runs on every pull request and every push to main. Tests use the local mock of the Turbify API only:
+# no token or other secret is needed or stored here, and nothing calls a live store.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Bundled server starts
+        run: node dist/index.js --version
+      - name: Claude Desktop extension packs and validates
+        if: matrix.os == 'ubuntu-latest'
+        run: npm run mcpb

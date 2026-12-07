@@ -1,0 +1,127 @@
+{
+  "manifest_version": "0.3",
+  "name": "ytimes-turbify-store-mcp",
+  "display_name": "Turbify Store (unofficial)",
+  "version": "0.2.0",
+  "description": "Read and change the catalog items and orders of a Turbify (formerly Yahoo) store.",
+  "long_description": "Connects Claude to the Turbify Catalog API and Order API of one store. Read items with all their standard and custom fields, search by keyword or by conditions, and change, create or delete items. Read orders, update their status, shipment and tracking, addresses and notes, and manage your own order statuses. Every change is shown as a preview first and sent only after you confirm; changed and deleted items and changed orders are backed up on your computer first. Catalog changes go live when you publish. You need your store ID and an API token (Store Manager > Real-Time Links > API Settings). Not made or endorsed by Turbify.",
+  "author": {
+    "name": "Y-Times"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/dist/index.js"
+      ],
+      "env": {
+        "TURBIFY_STORE_ID": "${user_config.store_id}",
+        "TURBIFY_API_TOKEN": "${user_config.api_token}",
+        "TURBIFY_READ_ONLY": "${user_config.read_only}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "get_items",
+      "description": "Read items by ID with all their fields"
+    },
+    {
+      "name": "list_item_fields",
+      "description": "List the fields an item's table has, with formats"
+    },
+    {
+      "name": "search_items",
+      "description": "Keyword search in item ID, name and code"
+    },
+    {
+      "name": "find_items",
+      "description": "Search by up to 5 conditions (price, availability, custom fields...)"
+    },
+    {
+      "name": "update_items",
+      "description": "Change item fields (preview first, then apply)"
+    },
+    {
+      "name": "create_items",
+      "description": "Create items (preview first, then apply)"
+    },
+    {
+      "name": "delete_items",
+      "description": "Delete items (preview first, then apply)"
+    },
+    {
+      "name": "get_order",
+      "description": "Read one order: status, shipping, addresses, lines, totals"
+    },
+    {
+      "name": "list_orders",
+      "description": "Read a range of orders by number (up to 100)"
+    },
+    {
+      "name": "list_custom_statuses",
+      "description": "List the store's own order statuses"
+    },
+    {
+      "name": "update_order",
+      "description": "Change an order's status, shipment, tracking, addresses or notes (preview first)"
+    },
+    {
+      "name": "create_custom_status",
+      "description": "Add an order status of your own (preview first)"
+    },
+    {
+      "name": "update_custom_status",
+      "description": "Change one of your own order statuses (preview first)"
+    }
+  ],
+  "user_config": {
+    "store_id": {
+      "type": "string",
+      "title": "Store ID",
+      "description": "Your Turbify store ID, e.g. yhst-12345678901234 or mystore",
+      "required": true
+    },
+    "api_token": {
+      "type": "string",
+      "title": "API token",
+      "description": "The token Turbify e-mailed for your Partner ID (Store Manager > Real-Time Links > API Settings). Stored in your system's secure storage.",
+      "sensitive": true,
+      "required": true
+    },
+    "read_only": {
+      "type": "boolean",
+      "title": "Read only",
+      "description": "Only read and search; hide the tools that change the catalog or orders.",
+      "default": false,
+      "required": false
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
+  },
+  "keywords": [
+    "turbify",
+    "yahoo store",
+    "catalog",
+    "orders",
+    "ecommerce",
+    "products"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/y-times/ytimes-turbify-store-mcp"
+  },
+  "homepage": "https://github.com/y-times/ytimes-turbify-store-mcp",
+  "support": "https://github.com/y-times/ytimes-turbify-store-mcp/issues"
+}

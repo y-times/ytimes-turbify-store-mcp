@@ -1,0 +1,51 @@
+{
+  "name": "ytimes-turbify-store-mcp",
+  "version": "0.2.0",
+  "description": "MCP server for the Turbify (formerly Yahoo Store) Catalog API and Order API: read, search and change catalog items and orders from Claude and other MCP clients. Unofficial.",
+  "scripts": {
+    "typecheck": "tsc",
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node18 --outfile=dist/index.js --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
+    "test": "node --test test/*.test.ts",
+    "mcpb": "node scripts/pack-mcpb.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "keywords": [
+    "mcp",
+    "turbify",
+    "yahoo-store",
+    "catalog",
+    "ecommerce",
+    "claude"
+  ],
+  "author": "Y-Times",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/y-times/ytimes-turbify-store-mcp.git"
+  },
+  "homepage": "https://github.com/y-times/ytimes-turbify-store-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/y-times/ytimes-turbify-store-mcp/issues"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "^2.1.2",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "fast-xml-parser": "^5.12.1",
+    "zod": "^4.6.7"
+  },
+  "type": "module",
+  "bin": {
+    "ytimes-turbify-store-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}
