@@ -7,4 +7,3 @@
 - Not tried: installing the .mcpb through the Claude Desktop UI (the config resolution was tested with mcpb's own
   getMcpConfigForManifest), Windows and macOS runs, .mcpb on Claude Desktop for Linux (docs mention only macOS/Windows).
 - Where to apply for a Partner ID today: the 2013 guide's apipartners.store.yahoo.com is from the Yahoo days; ask Turbify.
-- No ytimes.com page for the tool yet (it would link to the GitHub Releases download of the .mcpb).

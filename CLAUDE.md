@@ -22,6 +22,8 @@ local paths) are in `CLAUDE.local.md`, which is git-ignored: read it if it exist
   `npmjs.com/auth/cli/...` link, e.g. on the phone. npm then answers "being processed" (HTTP 202) and shows a placeholder
   version `0.0.0-stage` for a few minutes before the real version appears (seen 2026-12-07). Trusted publishing from GitHub
   Actions is the npm-recommended next step (not set up).
+- Product page: https://www.ytimes.com/ai-store-assistant-for-turbify.html ("AI Store Assistant for Turbify"; the price there is
+  the optional setup service, the tool is free). Its download links point to this repo's README.
 - Source imports use `.ts` extensions (Node 22 type stripping runs tests directly; esbuild bundles `dist/index.js`).
   Only erasable TypeScript syntax (no enums/namespaces).
 
