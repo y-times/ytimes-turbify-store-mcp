@@ -16,7 +16,7 @@ export interface Config {
 
 export const SETUP_HELP = 'Set TURBIFY_STORE_ID (the store ID, e.g. yhst-12345678901234 or mystore) and TURBIFY_API_TOKEN '
   + '(the API token Turbify e-mailed for your Partner ID; see Store Manager > Real-Time Links > API Settings) in the MCP server\'s environment. Claude Desktop: Settings > Extensions > Turbify Store > Configure. '
-  + 'Claude Code: claude mcp add --env TURBIFY_STORE_ID=... --env TURBIFY_API_TOKEN=... --transport stdio turbify-store -- npx -y ytimes-turbify-store-mcp';
+  + 'Claude Code: claude mcp add --env TURBIFY_STORE_ID=... --env TURBIFY_API_TOKEN=... --transport stdio turbify-store -- npx -y ytimes-turbify-store-mcp@latest';
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const storeId = (env.TURBIFY_STORE_ID ?? '').trim();

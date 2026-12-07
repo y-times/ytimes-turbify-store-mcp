@@ -44,6 +44,9 @@ local paths) are in `CLAUDE.local.md`, which is git-ignored: read it if it exist
   intact). Reply ProcessingStatus "All OK". The order XSD value patterns are enforced: Company "API Test Café" -> 10402
   "Company needs to be specified in correct format", whole update dropped. Values can't be empty, so order fields can't be
   cleared; ship_state "clear" clears the state but NOT the tracking number. Custom-status writes NOT sent live (permanent).
+- Order range error 20021 "Invalid Start Range specified" (guide: message only): comes when the start is outside the
+  store's order numbers. Live 2026-12-07, status only: start 0, 1, 100 and 99999999 gave 20021 (interval and counted); start at an
+  existing order worked, also with an end 99 above it. A missing number between existing orders as start, and 20026/20028 (end range), not tried.
 - SimpleSearch with TableId filters by table (an existing item is found with its table, nothing with a made-up table;
   live 2026-12-07). The API never reports an item's table, so this is the way to find it.
 - The catalog holds more than products: section pages are items too; a product is just an object with a price or a sale

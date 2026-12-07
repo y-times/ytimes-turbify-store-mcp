@@ -54,6 +54,7 @@ export function errorHint(code: string, family: ApiFamily = 'catalog'): string {
       case '20018': return 'Status must be 0-5 or a custom status ID (16-112). 6-8 (shipped/tracked) follow from shipment updates.';
       case '20019': return 'Shipped statuses cannot be set directly: update the shipment info instead.';
       case '20020': return 'A line number is past the number of items in the order (lines count from 0).';
+      case '20021': return 'The start number is outside this store\'s order numbers (too low or too high): start the range at an existing order number (order IDs look like <store>-<number>; take one from Store Manager or an order e-mail).';
       case '20022': return 'At most 100 orders per range request.';
       case '30001': return 'This custom status ID does not exist.';
       case '30002': return 'The store has the maximum number of custom statuses.';

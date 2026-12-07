@@ -1,6 +1,6 @@
 {
   "name": "ytimes-turbify-store-mcp",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "MCP server for the Turbify (formerly Yahoo Store) Catalog API and Order API: read, search and change catalog items and orders from Claude and other MCP clients. Unofficial.",
   "scripts": {
     "typecheck": "tsc",
