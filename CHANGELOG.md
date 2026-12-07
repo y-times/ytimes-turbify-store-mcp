@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2 - 2026-12-07
+- Corrected 0.2.1: info-type pages are not in the catalog (their type has no catalog table), so the wording about
+  "info pages" is gone. The instructions and README now say what the API can reach: only the tables in the catalog and
+  their items, not pages without a catalog table and not fields that exist only in the store editor.
+
 ## 0.2.1 - 2026-12-07
 - Server instructions, the search_items and find_items descriptions and the search result note now say that the catalog
   holds every store object (section and info pages too; a product is an item with a price or a sale price) and that

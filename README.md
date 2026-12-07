@@ -36,9 +36,12 @@ That is every operation the Catalog API offers (create, update, delete, keyword 
 every non-bulk Order API operation except payments (get and update orders, custom order statuses). The Payment API is left
 out on purpose: it moves money.
 
-The catalog holds every object of your store, not only products: section and info pages are items too (a product is an
-item with a price or a sale price). Searches can return such pages, even with a condition on a field they leave empty, so
-Claude is told to read the found items and check their values before acting on them.
+The catalog holds more than products: section pages are items too (a product is an item with a price or a sale price).
+Searches can return such pages, even with a condition on a field they leave empty, so Claude is told to read the found
+items and check their values before acting on them.
+
+The API works only on the tables in your catalog and their items. Pages whose type has no catalog table (info-type pages,
+for example) and fields that exist only in the store editor are out of its reach.
 
 **Safety built in**
 

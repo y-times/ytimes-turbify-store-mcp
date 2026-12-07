@@ -46,8 +46,10 @@ local paths) are in `CLAUDE.local.md`, which is git-ignored: read it if it exist
   cleared; ship_state "clear" clears the state but NOT the tracking number. Custom-status writes NOT sent live (permanent).
 - SimpleSearch with TableId filters by table (an existing item is found with its table, nothing with a made-up table;
   live 2026-12-07). The API never reports an item's table, so this is the way to find it.
-- The catalog holds every store object, not only products: section and info pages are items too; a product is just an
-  object with a price or a sale price (maintainer, 2026-12-07). Seen live the same day on a second store: an advanced search with
+- The catalog holds more than products: section pages are items too; a product is just an object with a price or a sale
+  price. The API works only on tables that are in the catalog and their items: info-type pages have no catalog table, so
+  the API cannot touch them, and editor-only fields (not in the catalog tables) cannot be edited (maintainer, 2026-12-07;
+  0.2.1 wrongly said info pages are catalog items, fixed in 0.2.2). Seen live the same day on a second store: an advanced search with
   knife-type eq Gyuto + price gt 99.99 + price lt 200.01 + orderable eq 1 returned 243 IDs, 57 of them section pages with
   empty price and empty knife-type (Orderable reads "Yes" on them). Which condition lets empty values through is not
   worked out; read the items back and filter on the values.
