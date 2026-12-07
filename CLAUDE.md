@@ -42,6 +42,8 @@ local paths) are in `CLAUDE.local.md`, which is git-ignored: read it if it exist
   intact). Reply ProcessingStatus "All OK". The order XSD value patterns are enforced: Company "API Test Café" -> 10402
   "Company needs to be specified in correct format", whole update dropped. Values can't be empty, so order fields can't be
   cleared; ship_state "clear" clears the state but NOT the tracking number. Custom-status writes NOT sent live (permanent).
+- SimpleSearch with TableId filters by table (an existing item is found with its table, nothing with a made-up table;
+  live 2026-12-07). The API never reports an item's table, so this is the way to find it.
 - Token process: order guide sections 3-4 (Partner ID, Add New Partner, token e-mailed, renewal makes a NEW token).
 - Live replies are pretty-printed (whitespace text between elements) and pad some values (`<Price>10.00 </Price>`):
   non-text fields are trimmed, text fields kept as is.
