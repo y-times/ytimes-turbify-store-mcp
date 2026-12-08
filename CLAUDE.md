@@ -53,9 +53,15 @@ local paths) are in `CLAUDE.local.md`, which is git-ignored: read it if it exist
   price. The API works only on tables that are in the catalog and their items: info-type pages have no catalog table, so
   the API cannot touch them, and editor-only fields (not in the catalog tables) cannot be edited (maintainer, 2026-12-07;
   0.2.1 wrongly said info pages are catalog items, fixed in 0.2.2). Seen live the same day on a second store: an advanced search with
-  knife-type eq Gyuto + price gt 99.99 + price lt 200.01 + orderable eq 1 returned 243 IDs, 57 of them section pages with
-  empty price and empty knife-type (Orderable reads "Yes" on them). Which condition lets empty values through is not
-  worked out; read the items back and filter on the values.
+  custom-field eq X + price gt 99.99 + price lt 200.01 + orderable eq 1 returned 243 IDs, 57 of them section pages with
+  empty price and empty custom-field (Orderable reads "Yes" on them). Narrowed down the same day (same store, values read back):
+  alone, `custom-field eq X` gives 483 (all X, no pages) and `price gt 99.99` 1598 (no pages seen in the first 1000);
+  `price lt 200.01` alone gives 2124 including pages with an empty price. In pairs with Match all: X + price gt = 444
+  (exact), X + orderable = 483 (exact), but X + price lt = 691 where the values give 225 (more than X alone, so
+  not an AND), and price gt + price lt = 1304 including empty-price pages. So `price lt` matches an empty price, and such
+  an item then comes back even when it fails `custom-field eq` or `price gt`; `orderable eq 1` still filtered them (only
+  Orderable Yes pages in the 4-condition result). The 186 real matches were exact: none missing, none extra. Not reported
+  to Turbify yet; read the items back and filter on the values.
 - Token process: order guide sections 3-4 (Partner ID, Add New Partner, token e-mailed, renewal makes a NEW token).
 - Live replies are pretty-printed (whitespace text between elements) and pad some values (`<Price>10.00 </Price>`):
   non-text fields are trimmed, text fields kept as is.
