@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- 2026-12-10: README links Turbify's help article on applying for a Partner ID
+  (help.turbify.com/article/apply-for-an-api-partner-id, live 2026-12-10); the open issue about where to apply is closed.
+
 ## 0.2.3 - 2026-12-07
 - Hint for order error 20021 ("Invalid Start Range specified"): the start is outside the store's order numbers, so
   start at an existing order. The guide gives only the message; seen live on two stores.

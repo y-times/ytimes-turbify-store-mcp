@@ -65,9 +65,10 @@ Keep the token private: anyone who has it can change your catalog and read your 
 
 Turbify's *Order and Payment APIs: Getting Started Guide* (October 2013, the latest edition) describes this process:
 
-1. **Get a Partner ID.** Everyone who uses the APIs needs one, store owners included. You apply to Turbify; the guide's
-   application page (`apipartners.store.yahoo.com`) dates from the Yahoo days, so ask Turbify support where to apply today.
-   A developer who works for you may already have a Partner ID you can use.
+1. **Get a Partner ID.** Everyone who uses the APIs needs one, store owners included. You apply to Turbify: see
+   [Apply for an API Partner ID](https://help.turbify.com/article/apply-for-an-api-partner-id) in Turbify's help (the
+   guide's `apipartners.store.yahoo.com` page dates from the Yahoo days). A developer who works for you may already have a
+   Partner ID you can use.
 2. In **Store Manager**, open **Real-Time Links > API Settings**, choose **Add New Partner**, enter the Partner ID and accept
    the terms of service.
 3. Turbify **e-mails the token** to the address registered for that Partner ID.
