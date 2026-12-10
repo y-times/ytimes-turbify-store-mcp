@@ -1,7 +1,7 @@
 # Changelog
 
-## Unreleased
-- 2026-12-10: README links Turbify's help article on applying for a Partner ID
+## 0.2.4 - 2026-12-10
+- README links Turbify's help article on applying for a Partner ID
   (help.turbify.com/article/apply-for-an-api-partner-id, live 2026-12-10); the open issue about where to apply is closed.
 
 ## 0.2.3 - 2026-12-07
