@@ -24,7 +24,10 @@ local paths) are in `CLAUDE.local.md`, which is git-ignored: read it if it exist
   `npm publish` run there fails with EOTP instead of printing the passkey link (seen 2026-12-10): the maintainer runs it in
   a terminal. Syncthing can drop exec bits in node_modules: TypeScript 7's native compiler
   (`node_modules/@typescript/typescript-linux-x64/lib/tsc`) then fails with EACCES and blocks prepublishOnly; `chmod +x` it
-  (seen 2026-12-10). Trusted publishing from GitHub
+  (seen 2026-12-10). `npm publish` ending in E404 "Not Found - PUT .../ytimes-turbify-store-mcp" after a clean build means
+  the machine's npm login is no longer valid, not a missing package: `npm whoami` then gives 401. Run `npm login`
+  (passkey link), check `npm whoami` prints `ytimes`, publish again (seen 2026-12-12; why the login from 12-07 had
+  stopped working is unknown). Trusted publishing from GitHub
   Actions is the npm-recommended next step (not set up).
 - Product page: https://www.ytimes.com/ai-store-assistant-for-turbify.html ("AI Store Assistant for Turbify"; the price there is
   the optional setup service, the tool is free). Its download links point to this repo's README.
