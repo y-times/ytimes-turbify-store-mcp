@@ -37,8 +37,14 @@ every non-bulk Order API operation except payments (get and update orders, custo
 out on purpose: it moves money.
 
 The catalog holds more than products: section pages are items too (a product is an item with a price or a sale price).
-Searches can return such pages, even with a condition on a field they leave empty, so Claude is told to read the found
-items and check their values before acting on them.
+Searches can return such pages: an empty value counts as "less than" any limit, so a search for a price below 50 also
+finds pages without a price. Claude is told to read the found items and check their values before acting on them.
+
+Turbify's advanced search has a fault that the server corrects: when all conditions must match and one of them is
+"less than" on a number field (price, sale price, shipping weight), Turbify also returns items with an empty or zero
+value that fail the other conditions (a search for one brand below $200 comes back with unrelated section pages). `find_items` runs such a search a second time without the "less than"
+conditions and keeps only the items both searches return. For very large results (more than 10,000 matches) it cannot
+compare; the result then says it was not checked.
 
 The API works only on the tables in your catalog and their items. Pages whose type has no catalog table (info-type pages,
 for example) and fields that exist only in the store editor are out of its reach.
@@ -170,6 +176,8 @@ item is re-created). Merchant notes are added to an order, not replaced, so they
   Error 10603 ("unable to connect to the Catalog Manager") has cleared before after opening Catalog Manager once in the Store
   Control Panel. Claude reports these with what to do; try again a little later.
 - **Search** returns item IDs only (up to 1000 per call); Claude then reads the items it needs.
+- **Less than / greater than** compare numbers only on number fields. On a text field they compare as text, also when your
+  custom text field holds numbers: 92 is then not "less than" 150.
 - **New items** go into Catalog Manager's standard table, `default-table`, unless you name another table. The API refuses a
   new item without a table.
 - **Sale price** accepts an amount or a percentage like `10%`; Turbify stores the computed amount.

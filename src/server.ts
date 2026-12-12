@@ -7,14 +7,14 @@ import { InputError } from './fields.ts';
 import type { Config } from './config.ts';
 
 export const SERVER_NAME = 'ytimes-turbify-store-mcp';
-export const SERVER_VERSION = '0.2.4';
+export const SERVER_VERSION = '0.2.5';
 
 const INSTRUCTIONS = `Reads and changes the product catalog and the orders of one Turbify (formerly Yahoo) store through the Turbify Catalog and Order APIs.
 Catalog rules:
 - Read before you write: get_items shows current values; list_item_fields shows which fields an item's table really has (stores add their own custom fields).
 - The catalog holds the store's catalog tables and their items, and not only products: section pages are items too. A product is an item with a price or a sale price.
 - The API reaches only what is in those tables. Pages whose type has no catalog table (info-type pages, for example) and fields that exist only in the store editor cannot be read or changed here: say so instead of trying.
-- search_items and find_items can return such non-product pages, even when a condition names a price or another field they leave empty. Before acting on search results (above all a bulk change), read them with get_items and keep only the items whose values really match.
+- search_items and find_items can return such non-product pages: in a search an empty value counts as below an lt limit, and a section page has an empty price. Turbify's Match all search with an lt condition on a number field also returns items whose value is empty or 0 when they fail the other conditions; find_items removes those itself (it runs the search a second time without the lt conditions) and says so in the result's note. When the note says NOT CHECKED, and before any bulk change, read the results with get_items and keep only the items whose values really match.
 - update_items, create_items and delete_items return a PREVIEW by default and send nothing. Show the user the preview, ask, and only then call again with apply: true. Approval of one change does not cover the next.
 - Options (OptionList) and option codes replace the whole list: read the current list, edit it, send the full list.
 - Write prices exactly as the user gives them; never round or convert currency.
@@ -112,7 +112,10 @@ export function createServer(cfg: Config): McpServer {
     description: 'Advanced search with 1 to 5 conditions, like Catalog Manager\'s advanced search. Returns item IDs (up to 1000 per call) and the total count. '
       + 'Attributes use Catalog Manager names (name, code, price, sale-price, availability, orderable, taxable, caption, or a custom field name). '
       + 'Operators: eq (exact), cn (contains), lt, gt. Yes/no fields: eq with 0 or 1. Choice fields (availability, gender, condition...): eq only. '
-      + 'Results can include section pages (items without a price or sale price) whose fields are empty: check the values with get_items before acting on the IDs.',
+      + 'lt and gt compare as numbers on number fields (price, sale-price, ship-weight, number-type custom fields) and as text on text fields, also when a text custom field holds numbers ("92" is not lt "150"). '
+      + 'Turbify\'s Match all search with an lt condition on a number field returns items whose value is empty or 0 even when they fail the other conditions, so the server runs such a search twice '
+      + '(as asked and without the lt conditions) and returns only the IDs in both; start and end then count in that corrected list, and the note says how many IDs were removed, or NOT CHECKED when a search was too large to compare. '
+      + 'An empty value still counts as below an lt limit, and results can include section pages (items without a price or sale price): check the values with get_items before acting on the IDs.',
     inputSchema: {
       criteria: z.array(z.object({
         attribute: z.string(),
@@ -121,8 +124,8 @@ export function createServer(cfg: Config): McpServer {
       })).min(1).max(5),
       match: z.enum(['all', 'any']).default('all').describe('all = every condition (AND), any = at least one (OR)'),
       table_id: z.string().optional().describe('Only items of this table'),
-      start: z.number().int().min(1).optional(),
-      end: z.number().int().min(1).optional(),
+      start: z.number().int().min(1).optional().describe('First record (default 1)'),
+      end: z.number().int().min(1).optional().describe('Last record (default start + 999)'),
     },
     annotations: { readOnlyHint: true, openWorldHint: true },
   }, (a) => run((c) => c.findItems(a.criteria, a.match, a.table_id, a.start, a.end)));

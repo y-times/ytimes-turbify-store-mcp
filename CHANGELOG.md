@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.5 - 2026-12-12
+- Fixed: find_items no longer returns the items Turbify's advanced search wrongly adds. In a Match all search with an
+  `lt` condition, Turbify returns items whose value for that field is empty (section pages have no price) even when they
+  fail the other conditions, and will not fix it (CRM:0038100). The server now runs such a search twice, as asked and
+  without the `lt` conditions, and returns only the IDs in both; `start`/`end` count in the corrected list, and the result
+  says `checked: true` and how many IDs were `removed`. Checked live (searches only) on the store where it was found:
+  custom-field eq X + price lt 200.01 gives 224 (the API alone 690), with price gt 99.99 and orderable eq 1 added 185
+  (the API alone 242, the 57 extra being the blank section pages).
+- Both searches are read to the end first (1000 IDs per call). When one has more than 10,000 matches the comparison is
+  skipped: the result is the API's own, with `checked: false` and a note starting NOT CHECKED that says to read the items
+  back or narrow the search.
+- Unchanged: Match any, and searches without `lt`. A search with only `lt` conditions has nothing to compare with; its
+  note says that an empty value counts as below the limit.
+- Tested live the same day on other fields and on Match any (one store): the fault is the same on sale-price,
+  ship-weight and a number-type custom field (there the wrongly returned items read 0.00, not empty), and the corrected
+  result matched the item values exactly each time. Text fields and Match any showed no fault.
+- The find_items description now says that `lt` and `gt` compare as text on text fields, also when a custom text field
+  holds numbers ("92" is not lt "150"; seen live).
+- The find_items description and the server instructions describe all this.
+
 ## 0.2.4 - 2026-12-10
 - README links Turbify's help article on applying for a Partner ID
   (help.turbify.com/article/apply-for-an-api-partner-id, live 2026-12-10); the open issue about where to apply is closed.

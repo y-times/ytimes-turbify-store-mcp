@@ -14,6 +14,9 @@ import { asciiEntities, esc } from './xml.ts';
 /** Table ID of Turbify's default catalog table (create works with it, confirmed live 2026-12-07; the live API refuses a create without a table). */
 export const DEFAULT_TABLE = 'default-table';
 
+/** find_items reads at most this many IDs per search for its blank-value check (1000 per call, so up to 10 calls per search). */
+export const MAX_CHECK_RECORDS = 10000;
+
 export type Attributes = 'all' | 'mandatory' | 'store' | 'shopping' | 'custom';
 
 export interface CatalogOptions {
@@ -109,22 +112,85 @@ export class Catalog {
     return this.searchResult(await this.api.query(body));
   }
 
+  /**
+   * Advanced search. Turbify's Match all is not an AND once an lt condition on a number field is in it: an item whose
+   * value for that field is empty or 0 (a section page has no price) comes back even when it fails the other conditions
+   * (live 2026-12-07/08 on price, 2026-12-12 on sale-price, ship-weight and a number custom field; Turbify will not fix
+   * it, CRM:0038100). The same search without the lt conditions is exact, and the faulty one misses nothing, so the right
+   * answer is the IDs both return. Both lists are read to the end first (1000 IDs per call, up to MAX_CHECK_RECORDS
+   * each); start/end then count in the corrected list. lt on text fields and Match any showed no fault (2026-12-12);
+   * a text-field lt in a Match all is compared all the same, which costs calls but changes nothing.
+   */
   async findItems(criteria: Array<{ attribute: string; operator: string; value: string }>, match: 'all' | 'any', tableId?: string, start?: number, end?: number): Promise<Json> {
     if (criteria.length < 1 || criteria.length > 5) throw new InputError('Give 1 to 5 criteria');
     const table = tableId ? '<TableId>' + esc(checkId(tableId, 'Table ID')) + '</TableId>' : '';
-    let crit = '';
+    const crit: string[] = [];
     for (const c of criteria) {
       if (!['lt', 'gt', 'eq', 'cn'].includes(c.operator)) throw new InputError(`operator "${c.operator}": use lt, gt, eq or cn (lower case)`);
       if (!c.attribute.trim()) throw new InputError('attribute is empty');
-      crit += '<Criteria>' + table + '<Attribute>' + esc(searchAttribute(c.attribute)) + '</Attribute><Operator>' + c.operator
-        + '</Operator><Value>' + esc(asciiEntities(String(c.value))) + '</Value></Criteria>';
+      crit.push('<Criteria>' + table + '<Attribute>' + esc(searchAttribute(c.attribute)) + '</Attribute><Operator>' + c.operator
+        + '</Operator><Value>' + esc(asciiEntities(String(c.value))) + '</Value></Criteria>');
     }
-    const body = '<CatalogQuery><AdvancedSearch>' + rangeXml(start, end) + '<Filter><Match>' + match + '</Match><CriteriaList>'
-      + crit + '</CriteriaList></Filter></AdvancedSearch></CatalogQuery>';
-    return this.searchResult(await this.api.query(body));
+    const body = (list: string[], s?: number, e?: number) => '<CatalogQuery><AdvancedSearch>' + rangeXml(s, e) + '<Filter><Match>' + match
+      + '</Match><CriteriaList>' + list.join('') + '</CriteriaList></Filter></AdvancedSearch></CatalogQuery>';
+    const asked = body(crit, start, end);   // also checks start/end before anything is sent
+    const ltFields = [...new Set(criteria.filter((c) => c.operator === 'lt').map((c) => searchAttribute(c.attribute)))].join(', ');
+    const others = crit.filter((_, i) => criteria[i].operator !== 'lt');
+    if (match !== 'all' || !ltFields) return this.searchResult(await this.api.query(asked));
+    if (!others.length) {
+      return this.searchResult(await this.api.query(asked), {
+        note: `Search returns item IDs only; use get_items for details and to check the values. An empty value counts as below the limit, so items with an empty ${ltFields} (section pages, for example) are in this result`
+          + (crit.length > 1 ? ', possibly also when they fail another of the conditions.' : '.'),
+      });
+    }
+
+    const withLt = await this.searchAll((s, e) => body(crit, s, e));
+    if (withLt.failed) return failure('The search failed.', withLt.failed.errors);
+    const without = withLt.complete && withLt.ids.length ? await this.searchAll((s, e) => body(others, s, e)) : undefined;
+    if (without?.failed) return failure('The search failed.', without.failed.errors);
+    if (!withLt.complete || (without && !without.complete)) {
+      return this.searchResult(await this.api.query(asked), {
+        checked: false,
+        note: `NOT CHECKED: Turbify's search returns items whose ${ltFields} is empty or 0 even when they fail the other conditions. The server normally removes them by comparing with the same search without the lt condition(s), `
+          + `but one of the two searches has more than ${MAX_CHECK_RECORDS} matches (or could not be read to the end), so this is the API's own result. `
+          + 'Read the items with get_items and keep only those whose values match, or narrow the search (table_id, another condition).',
+      });
+    }
+    const exact = new Set((without?.ids ?? []).map((id) => id.toLowerCase()));
+    const kept = [...new Set(withLt.ids)].filter((id) => exact.has(id.toLowerCase()));
+    const removed = new Set(withLt.ids).size - kept.length;
+    const first = start ?? 1;
+    const last = Math.min(end ?? first + MAX_SEARCH_RECORDS - 1, kept.length);
+    const ids = kept.slice(first - 1, last);
+    return clean({
+      ok: true, ids, total: kept.length, start: ids.length ? first : undefined, end: ids.length ? last : undefined,
+      more: last < kept.length ? `More results: ask again with start ${last + 1}.` : undefined,
+      checked: true, removed,
+      note: `Search returns item IDs only; use get_items for details. Turbify's search returns items whose ${ltFields} is empty or 0 even when they fail the other conditions: `
+        + `${removed} such item(s) were removed here (an ID is kept only if the same search without the lt condition(s) returns it too). `
+        + `An empty value still counts as below the limit, so items with an empty ${ltFields} that meet the other conditions (section pages, for example) are in the result.`,
+      notice: tokenNotice(without?.expires ?? withLt.expires),
+    });
   }
 
-  private searchResult(r: CallResult): Json {
+  /** Every ID of a search, 1000 per call. complete is false when the search has more than MAX_CHECK_RECORDS matches (then it stops after the first call) or a page comes back empty. */
+  private async searchAll(bodyFor: (start: number, end: number) => string): Promise<{ failed?: CallResult; ids: string[]; complete: boolean; expires?: number }> {
+    const ids: string[] = [];
+    let expires: number | undefined;
+    for (let from = 1; ; from += MAX_SEARCH_RECORDS) {
+      const r = await this.api.query(bodyFor(from, from + MAX_SEARCH_RECORDS - 1));
+      expires = r.contractExpiresInSecs ?? expires;
+      if (!r.ok) return { failed: r, ids, complete: false, expires };
+      if (r.infos.some((i) => i.code === '30010')) return { ids, complete: true, expires };
+      const s = readSearch(r.root);
+      ids.push(...s.ids);
+      if (s.total === undefined) return { ids, complete: s.ids.length < MAX_SEARCH_RECORDS && from === 1, expires };
+      if (ids.length >= s.total) return { ids, complete: true, expires };
+      if (!s.ids.length || s.total > MAX_CHECK_RECORDS) return { ids, complete: false, expires };
+    }
+  }
+
+  private searchResult(r: CallResult, extra: Json = {}): Json {
     if (!r.ok) return failure('The search failed.', r.errors);
     const s = readSearch(r.root);
     const noMatch = r.infos.some((i) => i.code === '30010');
@@ -132,6 +198,7 @@ export class Catalog {
       ok: true, ids: s.ids, total: noMatch ? 0 : s.total, start: s.start, end: s.end,
       more: s.total !== undefined && s.end !== undefined && s.end < s.total ? `More results: ask again with start ${s.end + 1}.` : undefined,
       note: 'Search returns item IDs only, and they can include section pages (no price or sale price); use get_items for details and to check the values.',
+      ...extra,
       notice: tokenNotice(r.contractExpiresInSecs),
     });
   }
