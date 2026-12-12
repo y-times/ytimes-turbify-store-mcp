@@ -3,3 +3,4 @@ build/
 dist/
 *.mcpb
 CLAUDE.local.md
+test/turbify-search-report.zip

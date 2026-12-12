@@ -240,6 +240,121 @@ test('search_items and find_items: request shapes and results', async () => {
   assert.equal(data.total, 0);
 });
 
+/** Advanced-search mock: `withLt` answers a request that has an lt condition, `without` the others; paged like the live API. */
+function advancedMock(withLt: string[], without: string[]): (r: Req) => { body: string } {
+  return (r) => {
+    const all = r.body.includes('<Operator>lt</Operator>') ? withLt : without;
+    if (!all.length) return { body: reply(info('30010', 'No matching items were found.')) };
+    const start = Number(/<StartIndex>(\d+)<\/StartIndex>/.exec(r.body)?.[1] ?? 1);
+    const end = Math.min(Number(/<EndIndex>(\d+)<\/EndIndex>/.exec(r.body)?.[1] ?? start + 999), all.length);
+    return { body: reply('<ResponseResourceList>\n <Catalog>\n <ItemIDList>' + all.slice(start - 1, end).map((id) => `\n<ID>${id}</ID>`).join('') + '</ItemIDList>'
+      + `<Records><StartIndex>${start}</StartIndex><EndIndex>${end}</EndIndex><TotalRecordsCount>${all.length}</TotalRecordsCount></Records></Catalog></ResponseResourceList>`) };
+  };
+}
+const series = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}${i + 1}`);
+const BRAND_LT = [{ attribute: 'brand', operator: 'eq', value: 'Acme' }, { attribute: 'Price', operator: 'lt', value: '200.01' }];
+
+test('find_items, Match all with lt: blank-value items the API wrongly returns are removed', async () => {
+  // Turbify returns pages with an empty price although they fail the custom-field eq condition (live 2026-12-07)
+  handler = advancedMock(['acme-a', 'page-1', 'acme-b', 'page-2', 'acme-c'], ['acme-a', 'acme-b', 'acme-c', 'acme-dear']);
+  const { call } = await connect();
+  const { data } = await call('find_items', { criteria: BRAND_LT, table_id: 't1' });
+  assert.deepEqual(data.ids, ['acme-a', 'acme-b', 'acme-c']);
+  assert.equal(data.total, 3);
+  assert.equal(data.start, 1);
+  assert.equal(data.end, 3);
+  assert.equal(data.more, undefined);
+  assert.equal(data.checked, true);
+  assert.equal(data.removed, 2);
+  assert.match(data.note, /price is empty or 0 .*2 such item\(s\) were removed/);
+  assert.equal(requests.length, 2);
+  assert.match(requests[0].body, /<AdvancedSearch><StartIndex>1<\/StartIndex><EndIndex>1000<\/EndIndex><Filter><Match>all<\/Match><CriteriaList><Criteria><TableId>t1<\/TableId><Attribute>brand<\/Attribute><Operator>eq<\/Operator><Value>Acme<\/Value><\/Criteria><Criteria><TableId>t1<\/TableId><Attribute>price<\/Attribute><Operator>lt<\/Operator><Value>200.01<\/Value><\/Criteria><\/CriteriaList>/);
+  assert.match(requests[1].body, /<AdvancedSearch><StartIndex>1<\/StartIndex><EndIndex>1000<\/EndIndex><Filter><Match>all<\/Match><CriteriaList><Criteria><TableId>t1<\/TableId><Attribute>brand<\/Attribute><Operator>eq<\/Operator><Value>Acme<\/Value><\/Criteria><\/CriteriaList>/);
+});
+
+test('find_items, Match all with lt: both searches are read to the end, start/end count in the corrected list', async () => {
+  // 2300 real matches + 200 blank pages spread among them; the exact search has 2600
+  const real = series('k', 2300);
+  const raw = real.flatMap((id, i) => (i % 10 === 0 && i < 2000 ? [`page${i}`, id] : [id]));
+  handler = advancedMock(raw, [...series('other', 300), ...real]);
+  const { call } = await connect();
+  let { data } = await call('find_items', { criteria: [...BRAND_LT, { attribute: 'orderable', operator: 'eq', value: '1' }] });
+  assert.equal(requests.length, 6);   // 2500 and 2600 IDs, 1000 per call
+  assert.deepEqual(requests.map((r) => /<StartIndex>(\d+)/.exec(r.body)?.[1]), ['1', '1001', '2001', '1', '1001', '2001']);
+  assert.equal(requests.filter((r) => r.body.includes('<Operator>lt</Operator>')).length, 3);
+  assert.equal(data.total, 2300);
+  assert.equal(data.removed, 200);
+  assert.equal(data.ids.length, 1000);
+  assert.deepEqual([data.ids[0], data.ids[999], data.start, data.end], ['k1', 'k1000', 1, 1000]);
+  assert.match(data.more, /start 1001/);
+  ({ data } = await call('find_items', { criteria: BRAND_LT, start: 2291, end: 2400 }));
+  assert.deepEqual(data.ids, series('k', 2300).slice(2290));
+  assert.deepEqual([data.total, data.start, data.end, data.more], [2300, 2291, 2300, undefined]);
+  ({ data } = await call('find_items', { criteria: BRAND_LT, start: 5, end: 6 }));
+  assert.deepEqual(data.ids, ['k5', 'k6']);
+  assert.match(data.more, /start 7/);
+});
+
+test('find_items, Match all with lt: nothing found, and a failing second search', async () => {
+  handler = advancedMock([], ['a']);
+  const { call } = await connect();
+  let r = await call('find_items', { criteria: BRAND_LT });
+  assert.deepEqual([r.data.ids, r.data.total, r.data.removed], [[], 0, 0]);
+  assert.equal(requests.length, 1);   // nothing to compare with
+  handler = advancedMock(['page-1'], []);
+  r = await call('find_items', { criteria: BRAND_LT });
+  assert.deepEqual([r.data.ids, r.data.total, r.data.removed], [[], 0, 1]);
+  const ok = advancedMock(['a'], ['a']);
+  handler = (q) => (q.body.includes('<Operator>lt</Operator>') ? ok(q) : { body: reply(error('10600', 'Busy')) });
+  r = await call('find_items', { criteria: BRAND_LT });
+  assert.equal(r.isError, true);
+  assert.equal(r.data.ids, undefined);
+  assert.match(r.data.retry, /temporary/);
+});
+
+test('find_items, Match all with lt: too many matches to compare gives the raw result, marked NOT CHECKED', async () => {
+  const { call } = await connect();
+  for (const [withLt, without] of [[series('x', 10001), ['x1']], [['x1', 'page'], series('x', 10001)]] as Array<[string[], string[]]>) {
+    handler = advancedMock(withLt, without);
+    requests = [];
+    const { data, isError } = await call('find_items', { criteria: BRAND_LT, start: 2, end: 3 });
+    assert.equal(isError, false);
+    assert.equal(data.checked, false);
+    assert.equal(data.removed, undefined);
+    assert.match(data.note, /^NOT CHECKED.*more than 10000 matches.*get_items/);
+    assert.equal(requests.length, withLt.length > 2 ? 2 : 3);   // one call shows the size; then the search as asked
+    const last = requests[requests.length - 1].body;
+    assert.match(last, /<AdvancedSearch><StartIndex>2<\/StartIndex><EndIndex>3<\/EndIndex><Filter>.*<Operator>lt<\/Operator>/);
+    assert.deepEqual(data.ids, withLt.slice(1, 3));
+    assert.equal(data.total, withLt.length);
+  }
+});
+
+test('find_items: only-lt searches and Match any are sent once, as asked', async () => {
+  handler = advancedMock(['cheap', 'page-1'], ['never']);
+  const { call } = await connect();
+  let { data } = await call('find_items', { criteria: [{ attribute: 'price', operator: 'lt', value: '10' }] });
+  assert.equal(requests.length, 1);
+  assert.doesNotMatch(requests[0].body, /StartIndex/);
+  assert.deepEqual(data.ids, ['cheap', 'page-1']);
+  assert.equal(data.checked, undefined);
+  assert.match(data.note, /empty price \(section pages, for example\) are in this result\.$/);
+  ({ data } = await call('find_items', { criteria: [{ attribute: 'price', operator: 'lt', value: '10' }, { attribute: 'sale-price', operator: 'lt', value: '5' }] }));
+  assert.equal(requests.length, 2);
+  assert.match(data.note, /empty price, sale-price .*possibly also when they fail another/);
+  requests = [];
+  ({ data } = await call('find_items', { criteria: BRAND_LT, match: 'any', start: 1, end: 2 }));
+  assert.equal(requests.length, 1);
+  assert.match(requests[0].body, /<AdvancedSearch><StartIndex>1<\/StartIndex><EndIndex>2<\/EndIndex><Filter><Match>any<\/Match>/);
+  assert.deepEqual(data.ids, ['cheap', 'page-1']);
+  assert.equal(data.checked, undefined);
+  assert.match(data.note, /^Search returns item IDs only, and they can include section pages/);
+  requests = [];
+  const bad = await call('find_items', { criteria: BRAND_LT, start: 1, end: 1001 });
+  assert.match(bad.data.input_error, /1000/);
+  assert.equal(requests.length, 0);
+});
+
 /* ------------------------------------------------------------------ write */
 
 test('update_items preview: only a lookup is sent; current vs new; token masked', async () => {
