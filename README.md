@@ -62,7 +62,7 @@ for example) and fields that exist only in the store editor are out of its reach
 
 1. A Turbify store with Catalog Manager and API access, and its **store ID** (for example `yhst-12345678901234`, or your store's short name).
 2. An **API token** (Turbify calls it a contract token). See [Getting a token](#getting-a-token).
-3. Claude Desktop, Claude Code, or another MCP client. For anything other than the Claude Desktop extension:
+3. Claude Desktop, Claude Code, ChatGPT (see [ChatGPT](#chatgpt)), or another MCP client. For anything other than the Claude Desktop extension:
    [Node.js](https://nodejs.org) 18 or newer.
 
 Keep the token private: anyone who has it can change your catalog and read your orders.
@@ -138,6 +138,51 @@ is then stored as plain text in that file.
   }
 }
 ```
+
+### ChatGPT
+
+ChatGPT cannot start a local program, so it reaches this server through OpenAI's
+[Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels.md): `tunnel-client` runs on your
+computer, starts the server and connects it to ChatGPT. Nothing has to be put on the internet. Tested on 2026-12-13 with a
+ChatGPT Pro account, `tunnel-client` 0.0.23 on Linux: reading an item and previewing a price change work. Applying a change from
+ChatGPT has not been tried yet.
+
+**Plan:** OpenAI's [help article](https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-apps-in-chatgpt-beta)
+names ChatGPT Business, Enterprise and Edu for custom MCP servers, on the web only. It does not mention Plus or Pro,
+but reading worked on a Pro account when we tried it (Plus not tried).
+
+1. In [Platform tunnel settings](https://platform.openai.com/settings/organization/tunnels) create a tunnel, include your
+   ChatGPT workspace in it and copy its `tunnel_...` ID (needs the Tunnels Read, Manage and Use permissions).
+2. Create a runtime [API key](https://platform.openai.com/settings/organization/api-keys) for `tunnel-client`.
+3. Install `tunnel-client` from its [latest release](https://github.com/openai/tunnel-client/releases/latest). You also
+   need [Node.js](https://nodejs.org) 18 or newer.
+4. Start it (macOS/Linux shell):
+
+   ```sh
+   export CONTROL_PLANE_API_KEY="your-openai-runtime-key"
+   export TURBIFY_STORE_ID="yourstore"
+   export TURBIFY_API_TOKEN="your-token"
+   export TURBIFY_READ_ONLY=true
+
+   tunnel-client init --sample sample_mcp_stdio_local --profile turbify-store \
+     --tunnel-id tunnel_... \
+     --mcp-command "npx -y ytimes-turbify-store-mcp@latest"
+   tunnel-client doctor --profile turbify-store --explain
+   tunnel-client run --profile turbify-store
+   ```
+
+5. In ChatGPT open [Plugins](https://chatgpt.com/plugins), press **+**, choose **Add custom MCP server**, set
+   **Connection** to **Tunnel** and pick your tunnel. The server has no sign-in of its own, so choose no authentication
+   instead of OAuth. Accept the risk notice and press **Create as a plugin**.
+
+Good to know:
+
+- ChatGPT reaches the store only while `tunnel-client run` is running.
+- If ChatGPT reports that the store ID or token is not set, the `TURBIFY_*` variables did not reach the server (OpenAI's
+  documentation does not say which variables the server process gets).
+- Remove `TURBIFY_READ_ONLY` once reading works, if ChatGPT should make changes.
+- What ChatGPT reads, orders with customer data included, goes to OpenAI.
+- For several stores, make one tunnel and one profile per store.
 
 ### Several stores
 

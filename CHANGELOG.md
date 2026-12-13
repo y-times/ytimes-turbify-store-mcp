@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.6 - 2026-12-13
+- Fixed: the npm package shipped `dist/index.js` without permission to run (0.2.4, 0.2.5). An `npx` cache updated in
+  place could then fail to start the server with "Permission denied". The build now sets the permission. If you still see
+  the error, delete the `_npx` folder in your npm cache (`~/.npm/_npx/`).
+- README: how to connect ChatGPT through OpenAI's Secure MCP Tunnel (2026-12-13; reading tested the same day on a ChatGPT Pro
+  account, and a change preview; applying a change not tried).
+
 ## 0.2.5 - 2026-12-12
 - Fixed: find_items no longer returns the items Turbify's advanced search wrongly adds. In a Match all search with an
   `lt` condition, Turbify returns items whose value for that field is empty (section pages have no price) even when they
