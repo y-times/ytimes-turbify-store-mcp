@@ -2,6 +2,7 @@ node_modules/
 build/
 dist/
 *.mcpb
+CLAUDE.md
 CLAUDE.local.md
 docs/private/
 test/turbify-search-report.zip
