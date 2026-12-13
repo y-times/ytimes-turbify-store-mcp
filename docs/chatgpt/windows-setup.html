@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turbify Store MCP server with ChatGPT on Windows</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1>Turbify Store MCP server with ChatGPT on Windows</h1>
+<p class="lead">ChatGPT cannot start a program on your computer. OpenAI's Secure MCP Tunnel solves that:
+<code>tunnel-client</code> runs on your Windows computer, starts the server and connects it to ChatGPT. Nothing has to be
+published on the internet.</p>
+<p class="note">These Windows steps have <strong>not been tried</strong> on Windows. The same setup was tried on Linux on 2026-12-13 with a ChatGPT Pro
+account: reading an item and previewing a price change worked. The screenshots come from that test. Screens and
+labels may change.</p>
+
+<nav><ol>
+<li><a href="#need">What you need</a></li>
+<li><a href="#tunnel">Create a tunnel</a></li>
+<li><a href="#key">Create an API key</a></li>
+<li><a href="#install">Install tunnel-client</a></li>
+<li><a href="#start">Start the tunnel</a></li>
+<li><a href="#chatgpt">Add it in ChatGPT</a></li>
+<li><a href="#test">Test it</a></li>
+<li><a href="#service">Start it at login</a></li>
+<li><a href="#more">More computers and stores</a></li>
+<li><a href="#trouble">Troubleshooting</a></li>
+</ol></nav>
+
+<h2 id="need">1. What you need</h2>
+<ul>
+<li>A Turbify store with API access: its <strong>store ID</strong> and <strong>API token</strong> (see "Getting a token"
+in the <a href="https://github.com/y-times/ytimes-turbify-store-mcp#readme">README</a>).</li>
+<li>Windows 10 or 11 with <a href="https://nodejs.org">Node.js</a> 18 or newer.</li>
+<li>An account on the <a href="https://platform.openai.com">OpenAI Platform</a> that may manage tunnels and API keys.</li>
+<li>ChatGPT on the web.</li>
+</ul>
+<p class="note">OpenAI's <a href="https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-apps-in-chatgpt-beta">help
+article</a> names ChatGPT Business, Enterprise and Edu for custom MCP servers. It does not mention Plus or Pro. A Pro
+account worked in our test; Plus was not tried.</p>
+
+<h2 id="tunnel">2. Create a tunnel</h2>
+<p>Open <a href="https://platform.openai.com/settings/organization/tunnels">Platform tunnel settings</a> and press
+<strong>Create tunnel</strong>. You need the Tunnels Read, Manage and Use permissions.</p>
+<ul>
+<li><strong>Name:</strong> for example <code>Turbify Store - yourstore</code>. One tunnel serves one store.</li>
+<li><strong>Description:</strong> required, any short text.</li>
+<li><strong>ChatGPT workspaces:</strong> select yours if it is listed. A tunnel without one worked for a personal account.</li>
+<li>Leave <strong>Restrict client network access</strong> unchecked.</li>
+</ul>
+<figure><img src="img/create-tunnel.png" alt="The Create tunnel form"><figcaption>The Create tunnel form.</figcaption></figure>
+<p>Copy the full <code>tunnel_...</code> ID with the copy icon.</p>
+<figure><img src="img/tunnel-list.png" alt="The tunnel list with the copy icon next to the ID"><figcaption>The new tunnel
+(example values).</figcaption></figure>
+
+<h2 id="key">3. Create an API key</h2>
+<p>Open <a href="https://platform.openai.com/settings/organization/api-keys">API keys</a> and press
+<strong>Create new secret key</strong>. Choose a project and an expiry date, then <strong>Restricted</strong> permissions
+with <strong>Tunnels: Read</strong> and <strong>Use</strong> only.</p>
+<figure><img src="img/create-key.png" alt="The Create new secret key form"><figcaption>Change Permissions from All to
+Restricted.</figcaption></figure>
+<p>The key is shown once. Keep it in a password manager.</p>
+
+<h2 id="install">4. Install tunnel-client</h2>
+<p>Open <strong>PowerShell</strong> (not as administrator). This downloads version 0.0.23. Check the
+<a href="https://github.com/openai/tunnel-client/releases/latest">latest release</a> for a newer one. On a PC with an ARM
+processor set <code>$a="arm64"</code>.</p>
+<pre><code>$v="v0.0.23"
+$a="amd64"
+$z="tunnel-client-$v-windows-$a.zip"
+$b="https://github.com/openai/tunnel-client/releases/download/$v"
+cd $env:TEMP
+curl.exe -fsSLO "$b/$z"
+curl.exe -fsSLO "$b/SHA256SUMS.txt"
+$line=(Select-String -Path SHA256SUMS.txt -Pattern " $([regex]::Escape($z))$").Line
+if ($line -like "$((Get-FileHash $z).Hash)*") { "OK" } else { "MISMATCH" }</code></pre>
+<p>Go on only if it prints <code>OK</code>:</p>
+<pre><code>Expand-Archive $z "$HOME\tunnel-client" -Force
+&amp; "$HOME\tunnel-client\tunnel-client.exe" --version</code></pre>
+
+<h2 id="start">5. Start the tunnel</h2>
+<p>Save your keys in a file in your user folder:</p>
+<pre><code>$d="$HOME\.config\turbify-tunnel"
+New-Item -ItemType Directory -Force $d | Out-Null
+if (-not (Test-Path "$d\settings.env")) { New-Item "$d\settings.env" | Out-Null }
+notepad "$d\settings.env"</code></pre>
+<p>Put these lines in it, with your values and no quotes, and save:</p>
+<pre><code>CONTROL_PLANE_API_KEY=your-openai-runtime-key
+TURBIFY_API_TOKEN=your-turbify-token
+TURBIFY_STORE_ID=yourstore
+TURBIFY_READ_ONLY=true</code></pre>
+<p>Create a start script. Paste the whole block:</p>
+<pre><code>@'
+param([switch]$Log)
+$d="$HOME\.config\turbify-tunnel"
+foreach ($l in Get-Content "$d\settings.env") {
+  if ($l -match '^\s*([A-Z_]+)=(.*)$') { Set-Item "env:$($Matches[1])" $Matches[2].Trim() }
+}
+Set-Location $HOME
+$extra=@()
+if ($Log) { $extra="--log.file","$d\tunnel.log" }
+&amp; "$HOME\tunnel-client\tunnel-client.exe" run --profile turbify-store @extra
+'@ | Set-Content "$d\start.ps1"</code></pre>
+<p>Create the profile (first time only), with your tunnel ID, then start the tunnel:</p>
+<pre><code>&amp; "$HOME\tunnel-client\tunnel-client.exe" init --sample sample_mcp_stdio_local --profile turbify-store --tunnel-id tunnel_... --health-listen-addr 127.0.0.1:0 --mcp-command "npx -y ytimes-turbify-store-mcp@latest"
+powershell -ExecutionPolicy Bypass -File "$d\start.ps1"</code></pre>
+<p>When you see a line like <code>ytimes-turbify-store-mcp 0.2.6: store yourstore, read-only</code>, the server is
+running. Leave the window open.</p>
+
+<h2 id="chatgpt">6. Add it in ChatGPT</h2>
+<p>With the tunnel still running, open <a href="https://chatgpt.com/plugins">Plugins</a>, press <strong>+</strong> and
+choose <strong>Add custom MCP server</strong>.</p>
+<ul>
+<li><strong>Name:</strong> for example <code>Turbify Store - yourstore</code>.</li>
+<li><strong>Connection:</strong> <strong>Tunnel</strong>, then select your tunnel or paste its ID.</li>
+<li><strong>Authentication:</strong> the server has no sign-in of its own, so choose no authentication instead of OAuth.</li>
+<li>Tick <strong>I understand and want to continue</strong>, then press <strong>Create as a plugin</strong>.</li>
+</ul>
+<figure><img src="img/server-form.png" alt="Add custom MCP server with Tunnel selected"><figcaption>Select Tunnel, and
+change Authentication from OAuth.</figcaption></figure>
+<figure><img src="img/connect.png" alt="The Connect button for the new plugin"><figcaption>Press Connect.</figcaption></figure>
+<p class="note">What ChatGPT reads from your store goes to OpenAI, customer data in orders included. Check
+<strong>Settings &gt; Data controls</strong> ("Improve the model for everyone") before you ask about orders.</p>
+
+<h2 id="test">7. Test it</h2>
+<p>In a new chat, ask for an item you know:</p>
+<pre class="say"><code>Using Turbify Store - yourstore, show price and availability of item test-item.</code></pre>
+<figure><img src="img/test-read.png" alt="ChatGPT showing the fields of an item"><figcaption>Reading an
+item.</figcaption></figure>
+<h3>Allowing changes</h3>
+<p>Stop the tunnel with <code>Ctrl+C</code>, set <code>TURBIFY_READ_ONLY=false</code> in the settings file, start it again
+(if it starts at login, see the table in step 8) and refresh the plugin in ChatGPT. Changes are previews first; ask for a preview and check it before you say to apply it.</p>
+<figure><img src="img/test-preview.png" alt="A price change preview in ChatGPT"><figcaption>A preview sends nothing to the
+store.</figcaption></figure>
+
+<h2 id="service">8. Start it at login</h2>
+<p>A scheduled task can start the tunnel when you sign in. Stop the tunnel in PowerShell first (<code>Ctrl+C</code>), then
+paste:</p>
+<pre><code>$d="$HOME\.config\turbify-tunnel"
+$action=New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$d\start.ps1`" -Log"
+$trigger=New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
+$settings=New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName "Turbify tunnel" -Action $action -Trigger $trigger -Settings $settings
+Start-ScheduledTask -TaskName "Turbify tunnel"</code></pre>
+<p>If Windows answers "Access is denied", run these lines in PowerShell opened as administrator. The tunnel runs only
+while you are signed in and the computer is awake.</p>
+<div class="table"><table>
+<tr><th>To</th><th>Run</th></tr>
+<tr><td>See the log</td><td><code>Get-Content "$HOME\.config\turbify-tunnel\tunnel.log" -Tail 50 -Wait</code></td></tr>
+<tr><td>Stop</td><td><code>Stop-ScheduledTask "Turbify tunnel"; Stop-Process -Name tunnel-client</code></td></tr>
+<tr><td>Start again (new keys or settings, new server version)</td><td><code>Start-ScheduledTask "Turbify tunnel"</code></td></tr>
+<tr><td>Remove from login</td><td><code>Unregister-ScheduledTask "Turbify tunnel"</code></td></tr>
+</table></div>
+
+<h2 id="more">9. More computers and stores</h2>
+<ul>
+<li><strong>One computer at a time.</strong> Run only one <code>tunnel-client</code> per tunnel ID.</li>
+<li><strong>Several stores:</strong> one tunnel, one profile, one settings file and one ChatGPT plugin per store.</li>
+<li><strong>Keys:</strong> renewing the Turbify token creates a new one, and an OpenAI key stops working when it expires.
+Update the settings and restart.</li>
+</ul>
+
+<h2 id="trouble">10. Troubleshooting</h2>
+<h3>"server not initialized"</h3>
+<p>Seen when two computers ran the same tunnel. Stop one and ask again in a new chat. If it stays, reconnect the plugin.</p>
+<figure><img src="img/not-initialized.png" alt="ChatGPT reporting a server not initialized error"></figure>
+<div class="table"><table>
+<tr><th>What you see</th><th>What to do</th></tr>
+<tr><td><code>control plane API key is malformed</code></td><td>The pasted OpenAI key is wrong or incomplete. Paste it
+again; it starts with <code>sk-</code>.</td></tr>
+<tr><td><code>doctor</code> or the tunnel cannot start <code>npx</code></td><td>Run the <code>init</code> command again with
+<code>--force</code> added and <code>--mcp-command "cmd /c npx -y ytimes-turbify-store-mcp@latest"</code>.</td></tr>
+<tr><td>The store ID or API token is not set</td><td>The <code>TURBIFY_*</code> values did not reach the server: check the
+settings file.</td></tr>
+<tr><td>The tunnel is not listed in ChatGPT</td><td>Paste its ID, or add your ChatGPT workspace to the tunnel.</td></tr>
+<tr><td>ChatGPT has no tools for changes</td><td>Set <code>TURBIFY_READ_ONLY=false</code>, restart, refresh the plugin.</td></tr>
+</table></div>
+</main>
+</body>
+</html>

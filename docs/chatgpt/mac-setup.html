@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turbify Store MCP server with ChatGPT on macOS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1>Turbify Store MCP server with ChatGPT on macOS</h1>
+<p class="lead">ChatGPT cannot start a program on your computer. OpenAI's Secure MCP Tunnel solves that:
+<code>tunnel-client</code> runs on your Mac, starts the server and connects it to ChatGPT. Nothing has to be
+published on the internet.</p>
+<p class="note">These macOS steps have <strong>not been tried</strong> on a Mac. The same setup was tried on Linux on 2026-12-13 with a ChatGPT Pro
+account: reading an item and previewing a price change worked. The screenshots come from that test. Screens and
+labels may change.</p>
+
+<nav><ol>
+<li><a href="#need">What you need</a></li>
+<li><a href="#tunnel">Create a tunnel</a></li>
+<li><a href="#key">Create an API key</a></li>
+<li><a href="#install">Install tunnel-client</a></li>
+<li><a href="#start">Start the tunnel</a></li>
+<li><a href="#chatgpt">Add it in ChatGPT</a></li>
+<li><a href="#test">Test it</a></li>
+<li><a href="#service">Start it at login</a></li>
+<li><a href="#more">More computers and stores</a></li>
+<li><a href="#trouble">Troubleshooting</a></li>
+</ol></nav>
+
+<h2 id="need">1. What you need</h2>
+<ul>
+<li>A Turbify store with API access: its <strong>store ID</strong> and <strong>API token</strong> (see "Getting a token"
+in the <a href="https://github.com/y-times/ytimes-turbify-store-mcp#readme">README</a>).</li>
+<li>A Mac (Apple silicon or Intel) with <a href="https://nodejs.org">Node.js</a> 18 or newer.</li>
+<li>An account on the <a href="https://platform.openai.com">OpenAI Platform</a> that may manage tunnels and API keys.</li>
+<li>ChatGPT on the web.</li>
+</ul>
+<p class="note">OpenAI's <a href="https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-apps-in-chatgpt-beta">help
+article</a> names ChatGPT Business, Enterprise and Edu for custom MCP servers. It does not mention Plus or Pro. A Pro
+account worked in our test; Plus was not tried.</p>
+
+<h2 id="tunnel">2. Create a tunnel</h2>
+<p>Open <a href="https://platform.openai.com/settings/organization/tunnels">Platform tunnel settings</a> and press
+<strong>Create tunnel</strong>. You need the Tunnels Read, Manage and Use permissions.</p>
+<ul>
+<li><strong>Name:</strong> for example <code>Turbify Store - yourstore</code>. One tunnel serves one store.</li>
+<li><strong>Description:</strong> required, any short text.</li>
+<li><strong>ChatGPT workspaces:</strong> select yours if it is listed. A tunnel without one worked for a personal account.</li>
+<li>Leave <strong>Restrict client network access</strong> unchecked.</li>
+</ul>
+<figure><img src="img/create-tunnel.png" alt="The Create tunnel form"><figcaption>The Create tunnel form.</figcaption></figure>
+<p>Copy the full <code>tunnel_...</code> ID with the copy icon.</p>
+<figure><img src="img/tunnel-list.png" alt="The tunnel list with the copy icon next to the ID"><figcaption>The new tunnel
+(example values).</figcaption></figure>
+
+<h2 id="key">3. Create an API key</h2>
+<p>Open <a href="https://platform.openai.com/settings/organization/api-keys">API keys</a> and press
+<strong>Create new secret key</strong>. Choose a project and an expiry date, then <strong>Restricted</strong> permissions
+with <strong>Tunnels: Read</strong> and <strong>Use</strong> only.</p>
+<figure><img src="img/create-key.png" alt="The Create new secret key form"><figcaption>Change Permissions from All to
+Restricted.</figcaption></figure>
+<p>The key is shown once. Keep it in a password manager.</p>
+
+<h2 id="install">4. Install tunnel-client</h2>
+<p>Open <strong>Terminal</strong>. This downloads version 0.0.23. Check the
+<a href="https://github.com/openai/tunnel-client/releases/latest">latest release</a> for a newer one.</p>
+<pre><code>v=v0.0.23
+case "$(uname -m)" in arm64) a=arm64 ;; *) a=amd64 ;; esac
+z=tunnel-client-$v-darwin-$a.zip
+b=https://github.com/openai/tunnel-client/releases/download/$v
+cd "$(mktemp -d)"
+curl -fsSLO $b/$z
+curl -fsSLO $b/SHA256SUMS.txt
+grep " $z\$" SHA256SUMS.txt | shasum -a 256 -c -</code></pre>
+<p>Go on only if it prints <code>OK</code>:</p>
+<pre><code>unzip -q $z -d x
+mkdir -p ~/.local/bin
+install -m755 x/tunnel-client ~/.local/bin/tunnel-client
+~/.local/bin/tunnel-client --version</code></pre>
+
+<h2 id="start">5. Start the tunnel</h2>
+<p>Save your keys in a file that only your user can read:</p>
+<pre><code>mkdir -p ~/.config/turbify-tunnel
+(umask 077; touch ~/.config/turbify-tunnel/env)
+nano ~/.config/turbify-tunnel/env</code></pre>
+<p>Put these lines in it, with your values between the single quotes. Save with <code>Ctrl+O</code>, Enter, and leave with
+<code>Ctrl+X</code>.</p>
+<pre><code>CONTROL_PLANE_API_KEY='your-openai-runtime-key'
+TURBIFY_API_TOKEN='your-turbify-token'
+TURBIFY_STORE_ID='yourstore'
+TURBIFY_READ_ONLY=true</code></pre>
+<p>Create a start script. Paste the whole block:</p>
+<pre><code>cat &gt; ~/.config/turbify-tunnel/start.sh &lt;&lt;EOF
+#!/bin/sh
+export PATH="$(dirname "$(command -v npx)"):\$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
+set -a
+. "\$HOME/.config/turbify-tunnel/env"
+set +a
+cd "\$HOME"
+exec "\$HOME/.local/bin/tunnel-client" run --profile turbify-store
+EOF</code></pre>
+<p>Create the profile (first time only), with your tunnel ID, then start the tunnel:</p>
+<pre><code>~/.local/bin/tunnel-client init --sample sample_mcp_stdio_local --profile turbify-store \
+  --tunnel-id tunnel_... --health-listen-addr 127.0.0.1:0 \
+  --mcp-command "npx -y ytimes-turbify-store-mcp@latest"
+sh ~/.config/turbify-tunnel/start.sh</code></pre>
+<p>When you see a line like <code>ytimes-turbify-store-mcp 0.2.6: store yourstore, read-only</code>, the server is
+running. Leave the window open.</p>
+
+<h2 id="chatgpt">6. Add it in ChatGPT</h2>
+<p>With the tunnel still running, open <a href="https://chatgpt.com/plugins">Plugins</a>, press <strong>+</strong> and
+choose <strong>Add custom MCP server</strong>.</p>
+<ul>
+<li><strong>Name:</strong> for example <code>Turbify Store - yourstore</code>.</li>
+<li><strong>Connection:</strong> <strong>Tunnel</strong>, then select your tunnel or paste its ID.</li>
+<li><strong>Authentication:</strong> the server has no sign-in of its own, so choose no authentication instead of OAuth.</li>
+<li>Tick <strong>I understand and want to continue</strong>, then press <strong>Create as a plugin</strong>.</li>
+</ul>
+<figure><img src="img/server-form.png" alt="Add custom MCP server with Tunnel selected"><figcaption>Select Tunnel, and
+change Authentication from OAuth.</figcaption></figure>
+<figure><img src="img/connect.png" alt="The Connect button for the new plugin"><figcaption>Press Connect.</figcaption></figure>
+<p class="note">What ChatGPT reads from your store goes to OpenAI, customer data in orders included. Check
+<strong>Settings &gt; Data controls</strong> ("Improve the model for everyone") before you ask about orders.</p>
+
+<h2 id="test">7. Test it</h2>
+<p>In a new chat, ask for an item you know:</p>
+<pre class="say"><code>Using Turbify Store - yourstore, show price and availability of item test-item.</code></pre>
+<figure><img src="img/test-read.png" alt="ChatGPT showing the fields of an item"><figcaption>Reading an
+item.</figcaption></figure>
+<h3>Allowing changes</h3>
+<p>Stop the tunnel with <code>Ctrl+C</code>, set <code>TURBIFY_READ_ONLY=false</code> in the settings file, start it again
+(if it starts at login, see the table in step 8) and refresh the plugin in ChatGPT. Changes are previews first; ask for a preview and check it before you say to apply it.</p>
+<figure><img src="img/test-preview.png" alt="A price change preview in ChatGPT"><figcaption>A preview sends nothing to the
+store.</figcaption></figure>
+
+<h2 id="service">8. Start it at login</h2>
+<p>macOS can keep the tunnel running with a LaunchAgent. Stop the tunnel in Terminal first (<code>Ctrl+C</code>), then
+paste:</p>
+<pre><code>mkdir -p ~/Library/LaunchAgents
+cat &gt; ~/Library/LaunchAgents/com.turbify.tunnel.plist &lt;&lt;EOF
+&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"&gt;
+&lt;plist version="1.0"&gt;&lt;dict&gt;
+  &lt;key&gt;Label&lt;/key&gt;&lt;string&gt;com.turbify.tunnel&lt;/string&gt;
+  &lt;key&gt;ProgramArguments&lt;/key&gt;
+  &lt;array&gt;&lt;string&gt;/bin/sh&lt;/string&gt;&lt;string&gt;$HOME/.config/turbify-tunnel/start.sh&lt;/string&gt;&lt;/array&gt;
+  &lt;key&gt;RunAtLoad&lt;/key&gt;&lt;true/&gt;
+  &lt;key&gt;KeepAlive&lt;/key&gt;&lt;true/&gt;
+  &lt;key&gt;ThrottleInterval&lt;/key&gt;&lt;integer&gt;30&lt;/integer&gt;
+  &lt;key&gt;StandardOutPath&lt;/key&gt;&lt;string&gt;$HOME/.config/turbify-tunnel/tunnel.log&lt;/string&gt;
+  &lt;key&gt;StandardErrorPath&lt;/key&gt;&lt;string&gt;$HOME/.config/turbify-tunnel/tunnel.log&lt;/string&gt;
+&lt;/dict&gt;&lt;/plist&gt;
+EOF
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.turbify.tunnel.plist</code></pre>
+<p>The tunnel runs only while you are logged in and the Mac is awake. If you later install another Node.js version with a
+version manager, create <code>start.sh</code> again, because it holds the path to <code>npx</code>.</p>
+<div class="table"><table>
+<tr><th>To</th><th>Run</th></tr>
+<tr><td>See the log</td><td><code>tail -f ~/.config/turbify-tunnel/tunnel.log</code></td></tr>
+<tr><td>Restart (new keys or settings, new server version)</td><td><code>launchctl kickstart -k gui/$(id -u)/com.turbify.tunnel</code></td></tr>
+<tr><td>Stop and remove from login</td><td><code>launchctl bootout gui/$(id -u)/com.turbify.tunnel</code>, then delete
+<code>~/Library/LaunchAgents/com.turbify.tunnel.plist</code></td></tr>
+</table></div>
+
+<h2 id="more">9. More computers and stores</h2>
+<ul>
+<li><strong>One computer at a time.</strong> Run only one <code>tunnel-client</code> per tunnel ID.</li>
+<li><strong>Several stores:</strong> one tunnel, one profile, one settings file and one ChatGPT plugin per store.</li>
+<li><strong>Keys:</strong> renewing the Turbify token creates a new one, and an OpenAI key stops working when it expires.
+Update the settings and restart.</li>
+</ul>
+
+<h2 id="trouble">10. Troubleshooting</h2>
+<h3>"server not initialized"</h3>
+<p>Seen when two computers ran the same tunnel. Stop one and ask again in a new chat. If it stays, reconnect the plugin.</p>
+<figure><img src="img/not-initialized.png" alt="ChatGPT reporting a server not initialized error"></figure>
+<div class="table"><table>
+<tr><th>What you see</th><th>What to do</th></tr>
+<tr><td><code>control plane API key is malformed</code></td><td>The pasted OpenAI key is wrong or incomplete. Paste it
+again; it starts with <code>sk-</code>.</td></tr>
+<tr><td><code>npx</code> is not found</td><td>Install Node.js, open a new Terminal window and create <code>start.sh</code>
+again.</td></tr>
+<tr><td>The store ID or API token is not set</td><td>The <code>TURBIFY_*</code> values did not reach the server: check the
+settings file.</td></tr>
+<tr><td>The tunnel is not listed in ChatGPT</td><td>Paste its ID, or add your ChatGPT workspace to the tunnel.</td></tr>
+<tr><td>ChatGPT has no tools for changes</td><td>Set <code>TURBIFY_READ_ONLY=false</code>, restart, refresh the plugin.</td></tr>
+</table></div>
+</main>
+</body>
+</html>

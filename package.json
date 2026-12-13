@@ -42,9 +42,7 @@
   },
   "files": [
     "dist",
-    "docs/linux-setup.html",
-    "docs/style.css",
-    "docs/img",
+    "docs/chatgpt",
     "README.md",
     "LICENSE"
   ],

@@ -175,8 +175,9 @@ but reading worked on a Pro account when we tried it (Plus not tried).
    **Connection** to **Tunnel** and pick your tunnel. The server has no sign-in of its own, so choose no authentication
    instead of OAuth. Accept the risk notice and press **Create as a plugin**.
 
-On Linux, [docs/linux-setup.html](docs/linux-setup.html) has the same steps with screenshots, and how to start the tunnel
-at login (clone or download the repository and open the file in a browser).
+The same steps in detail, with screenshots and how to start the tunnel at login (clone or download the repository and open
+the file in a browser): [Linux](docs/chatgpt/linux-setup.html), [macOS](docs/chatgpt/mac-setup.html), [Windows](docs/chatgpt/windows-setup.html).
+The macOS and Windows guides have not been tried on those systems yet.
 
 Good to know:
 

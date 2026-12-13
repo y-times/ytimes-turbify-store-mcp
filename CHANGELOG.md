@@ -1,7 +1,8 @@
 # Changelog
 
 ## Unreleased
-- `docs/linux-setup.html`: ChatGPT setup on Linux with screenshots (in the repository and the npm package).
+- `docs/chatgpt/linux-setup.html`: ChatGPT setup on Linux with screenshots (in the repository and the npm package).
+- `docs/chatgpt/mac-setup.html`, `windows-setup.html`: the same guide for macOS and Windows (2026-12-13; not yet tried on either).
 
 ## 0.2.6 - 2026-12-13
 - Fixed: the npm package shipped `dist/index.js` without permission to run (0.2.4, 0.2.5). An `npx` cache updated in
