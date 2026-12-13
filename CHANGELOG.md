@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- `skills/turbify-store-setup/SKILL.md`: optional setup skill for AI assistants (2026-12-13; not yet tried on a new install).
+- README: note to ask an AI assistant for installation help first, without pasting the API token (2026-12-13).
 - `docs/chatgpt/linux-setup.html`: ChatGPT setup on Linux with screenshots (in the repository and the npm package).
 - `docs/chatgpt/mac-setup.html`, `windows-setup.html`: the same guide for macOS and Windows (2026-12-13; not yet tried on either).
 

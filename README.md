@@ -87,6 +87,24 @@ server's settings before the old one expires. You can also revoke a token there.
 are left.
 ## Install
 
+**Stuck? Ask your AI first.** Claude Code, ChatGPT, Grok or another AI assistant can help you with the installation: give
+it the link to this page and tell it what computer and AI app you use. Keep your API token out of the chat. Still stuck?
+[Open an issue](https://github.com/y-times/ytimes-turbify-store-mcp/issues).
+
+### Optional: setup skill
+
+[`skills/turbify-store-setup/SKILL.md`](skills/turbify-store-setup/SKILL.md) tells your AI assistant how to install and check
+this server without asking for your token. In any AI chat, give it the link to the file. In Claude Code you can also install it
+as a skill (macOS/Linux), then ask "help me set up the Turbify store server":
+
+```sh
+mkdir -p ~/.claude/skills/turbify-store-setup
+curl -fsSL https://raw.githubusercontent.com/y-times/ytimes-turbify-store-mcp/main/skills/turbify-store-setup/SKILL.md \
+  -o ~/.claude/skills/turbify-store-setup/SKILL.md
+```
+
+On Windows, save the file as `SKILL.md` in `.claude\skills\turbify-store-setup` in your user folder.
+
 ### Claude Desktop (recommended for most people)
 
 1. Download `ytimes-turbify-store-mcp-<version>.mcpb` from the
