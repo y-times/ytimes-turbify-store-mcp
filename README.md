@@ -175,6 +175,9 @@ but reading worked on a Pro account when we tried it (Plus not tried).
    **Connection** to **Tunnel** and pick your tunnel. The server has no sign-in of its own, so choose no authentication
    instead of OAuth. Accept the risk notice and press **Create as a plugin**.
 
+On Linux, [docs/linux-setup.html](docs/linux-setup.html) has the same steps with screenshots, and how to start the tunnel
+at login (clone or download the repository and open the file in a browser).
+
 Good to know:
 
 - ChatGPT reaches the store only while `tunnel-client run` is running.

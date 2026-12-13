@@ -42,6 +42,9 @@
   },
   "files": [
     "dist",
+    "docs/linux-setup.html",
+    "docs/style.css",
+    "docs/img",
     "README.md",
     "LICENSE"
   ],

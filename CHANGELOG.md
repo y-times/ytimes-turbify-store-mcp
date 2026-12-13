@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- `docs/linux-setup.html`: ChatGPT setup on Linux with screenshots (in the repository and the npm package).
+
 ## 0.2.6 - 2026-12-13
 - Fixed: the npm package shipped `dist/index.js` without permission to run (0.2.4, 0.2.5). An `npx` cache updated in
   place could then fail to start the server with "Permission denied". The build now sets the permission. If you still see
